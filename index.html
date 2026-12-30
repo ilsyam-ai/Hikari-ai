@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0b1120">
   <title>Hikari AI</title>
+  <!-- Wajib untuk PWABuilder -->
   <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-512.png">
-
+  <link rel="apple-touch-icon" href="icon-512.png">
   <style>
     * {
       box-sizing: border-box;
@@ -91,8 +91,9 @@
       margin-bottom: 12px;
     }
 
-    /* Gambar Portrait Utuh - Tidak Bulat & Tidak Terpotong */
-    #avatar-img {
+    /* Gambar & Video Portrait Utuh - Tidak Bulat & Tidak Terpotong */
+    #avatar-img,
+    #avatar-video {
       max-width: 100%;
       max-height: 100%;
       width: auto;
@@ -104,7 +105,7 @@
       transition: transform 0.25s ease;
     }
 
-    #avatar-img.speaking {
+    .speaking {
       animation: bounceSpeak 0.45s ease-in-out infinite alternate;
     }
 
@@ -221,7 +222,7 @@
       padding: 20px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
       max-height: 90dvh;
       overflow-y: auto;
     }
@@ -231,14 +232,23 @@
       margin-bottom: 2px;
     }
 
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #60a5fa;
+      margin-top: 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 4px;
+    }
+
     .field {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .field label {
-      font-size: 13px;
+      font-size: 12.5px;
       color: #cbd5e1;
       font-weight: 500;
     }
@@ -260,14 +270,20 @@
       background: #1e293b;
       border: 1px dashed rgba(148, 163, 184, 0.5);
       border-radius: 10px;
-      padding: 10px;
+      padding: 8px 10px;
       color: #cbd5e1;
-      font-size: 13px;
+      font-size: 12.5px;
     }
 
     .hint {
-      font-size: 11.5px;
+      font-size: 11px;
       color: #94a3b8;
+    }
+
+    .badge-ok {
+      color: #4ade80;
+      font-size: 11px;
+      margin-left: 6px;
     }
 
     .modal-actions {
@@ -293,7 +309,7 @@
       border: 1px solid rgba(239, 68, 68, 0.5);
       background: rgba(239, 68, 68, 0.15);
       color: #fca5a5;
-      font-size: 12.5px;
+      font-size: 12px;
       cursor: pointer;
       align-self: flex-start;
     }
@@ -321,9 +337,10 @@
     <button class="btn-icon" id="open-settings" aria-label="Pengaturan">⚙️</button>
   </header>
 
-  <!-- Area Avatar Portrait -->
+  <!-- Area Avatar Portrait (Mendukung Video & Gambar) -->
   <main class="main-stage">
     <div class="avatar-container">
+      <video id="avatar-video" autoplay loop muted playsinline></video>
       <img id="avatar-img" src="" alt="Hikari Avatar">
       <div id="avatar-emoji">😊</div>
     </div>
@@ -345,22 +362,58 @@
     <div class="modal">
       <h3>⚙️ Pengaturan Hikari AI</h3>
 
+      <div class="section-title">Avatar 6 Ekspresi (Video 4 Detik / Gambar)</div>
+      <span class="hint">Disimpan di IndexedDB (kapasitas besar). Bisa pakai video MP4/WebM (disarankan ≤ 4 detik) atau gambar PNG/WebP.</span>
+
       <div class="field">
-        <label for="upload-avatar">Upload Gambar Avatar (Portrait)</label>
-        <input type="file" id="upload-avatar" accept="image/*">
-        <span class="hint">Disarankan PNG/JPG/WebP di bawah 2 MB agar tersimpan permanen.</span>
-        <button type="button" class="btn-danger" id="reset-avatar">Hapus Gambar Avatar</button>
+        <label for="upload-neutral">Netral / Normal (Utama) <span class="badge-ok" id="status-neutral"></span></label>
+        <input type="file" id="upload-neutral" accept="video/*,image/*">
       </div>
 
       <div class="field">
-        <label for="api-key">Gemini API Key</label>
-        <input type="password" id="api-key" placeholder="AIzaSy...">
+        <label for="upload-happy">Senang / Ceria <span class="badge-ok" id="status-happy"></span></label>
+        <input type="file" id="upload-happy" accept="video/*,image/*">
       </div>
 
       <div class="field">
-        <label for="model-name">Nama Model Gemini</label>
+        <label for="upload-sad">Sedih / Maaf <span class="badge-ok" id="status-sad"></span></label>
+        <input type="file" id="upload-sad" accept="video/*,image/*">
+      </div>
+
+      <div class="field">
+        <label for="upload-pouty">Cemberut Manja <span class="badge-ok" id="status-pouty"></span></label>
+        <input type="file" id="upload-pouty" accept="video/*,image/*">
+      </div>
+
+      <div class="field">
+        <label for="upload-flirty">Menggoda / Genit <span class="badge-ok" id="status-flirty"></span></label>
+        <input type="file" id="upload-flirty" accept="video/*,image/*">
+      </div>
+
+      <div class="field">
+        <label for="upload-thinking">Berpikir / Mikir <span class="badge-ok" id="status-thinking"></span></label>
+        <input type="file" id="upload-thinking" accept="video/*,image/*">
+      </div>
+
+      <button type="button" class="btn-danger" id="reset-avatar">Hapus Semua Avatar</button>
+
+      <div class="section-title">Koneksi AI & Suara</div>
+
+      <div class="field">
+        <label for="api-url">Base URL API (Opsional - kosongkan untuk Gemini)</label>
+        <input type="text" id="api-url" placeholder="https://openrouter.ai/api/v1/chat/completions">
+        <span class="hint">Untuk OpenRouter, Groq, OpenAI, DeepSeek, atau server lokal.</span>
+      </div>
+
+      <div class="field">
+        <label for="api-key">API Key</label>
+        <input type="password" id="api-key" placeholder="AIzaSy... atau sk-...">
+      </div>
+
+      <div class="field">
+        <label for="model-name">Nama Model</label>
         <input type="text" id="model-name" value="gemini-3.8-flash">
-        <span class="hint">Contoh: gemini-3.8-flash atau gemini-3.5-flash-lite</span>
+        <span class="hint">Contoh: gemini-3.8-flash atau model lain dari providermu</span>
       </div>
 
       <div class="field">
@@ -382,6 +435,7 @@
 
   <script>
     // Elemen DOM
+    const avatarVideo = document.getElementById('avatar-video');
     const avatarImg = document.getElementById('avatar-img');
     const avatarEmoji = document.getElementById('avatar-emoji');
     const replyBox = document.getElementById('reply-box');
@@ -394,78 +448,190 @@
     const closeSettingsBtn = document.getElementById('close-settings');
     const saveSettingsBtn = document.getElementById('save-settings');
 
-    const uploadAvatarInput = document.getElementById('upload-avatar');
     const resetAvatarBtn = document.getElementById('reset-avatar');
+    const apiUrlInput = document.getElementById('api-url');
     const apiKeyInput = document.getElementById('api-key');
     const modelNameInput = document.getElementById('model-name');
     const ttsUrlInput = document.getElementById('tts-url');
     const systemPromptInput = document.getElementById('system-prompt');
 
-    // Kunci Penyimpanan
-    const KEY_AVATAR = 'hikari_custom_avatar';
+    // Konstanta
+    const EXPRESSIONS = ['neutral', 'happy', 'sad', 'pouty', 'flirty', 'thinking'];
+    const EMOJI_FALLBACK = {
+      neutral: '😊',
+      happy: '😁',
+      sad: '😢',
+      pouty: '🥺',
+      flirty: '😏',
+      thinking: '🤔'
+    };
+
+    const KEY_API_URL = 'hikari_api_url';
     const KEY_API = 'hikari_api_key';
     const KEY_MODEL = 'hikari_model';
     const KEY_TTS = 'hikari_tts_url';
     const KEY_PROMPT = 'hikari_system_prompt';
 
-    // Muat Avatar Tersimpan
-    function loadAvatar() {
-      const saved = localStorage.getItem(KEY_AVATAR);
-      if (saved) {
-        avatarImg.src = saved;
-        avatarImg.style.display = 'block';
-        avatarEmoji.style.display = 'none';
+    // === IndexedDB untuk Penyimpanan Video & Gambar Besar ===
+    const DB_NAME = 'HikariAvatarDB';
+    const STORE_NAME = 'avatars';
+    let dbInstance = null;
+    let currentObjectUrl = null;
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        if (dbInstance) return resolve(dbInstance);
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME);
+          }
+        };
+        req.onsuccess = (e) => {
+          dbInstance = e.target.result;
+          resolve(dbInstance);
+        };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function saveMediaToDB(expr, blob) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put({ blob, type: blob.type }, expr);
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function getMediaFromDB(expr) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).get(expr);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function clearAllMediaFromDB() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    // Update status centang di pengaturan
+    async function updateUploadStatus() {
+      for (const expr of EXPRESSIONS) {
+        const badge = document.getElementById(`status-${expr}`);
+        if (!badge) continue;
+        const record = await getMediaFromDB(expr);
+        if (record) {
+          const isVideo = record.type && record.type.startsWith('video/');
+          badge.textContent = isVideo ? '✓ Video tersimpan' : '✓ Gambar tersimpan';
+        } else {
+          badge.textContent = '';
+        }
+      }
+    }
+
+    // Tampilkan Ekspresi (Video 4 Detik Auto-Loop / Gambar)
+    async function setAvatarExpression(expr = 'neutral') {
+      let record = await getMediaFromDB(expr);
+      if (!record && expr !== 'neutral') {
+        record = await getMediaFromDB('neutral');
+      }
+
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = null;
+      }
+
+      if (record && record.blob) {
+        currentObjectUrl = URL.createObjectURL(record.blob);
+        const isVideo = record.type && record.type.startsWith('video/');
+
+        if (isVideo) {
+          avatarImg.style.display = 'none';
+          avatarEmoji.style.display = 'none';
+          avatarVideo.src = currentObjectUrl;
+          avatarVideo.style.display = 'block';
+          avatarVideo.play().catch(() => {});
+        } else {
+          avatarVideo.pause();
+          avatarVideo.style.display = 'none';
+          avatarEmoji.style.display = 'none';
+          avatarImg.src = currentObjectUrl;
+          avatarImg.style.display = 'block';
+        }
       } else {
-        avatarImg.src = '';
+        avatarVideo.pause();
+        avatarVideo.style.display = 'none';
         avatarImg.style.display = 'none';
+        avatarEmoji.textContent = EMOJI_FALLBACK[expr] || '😊';
         avatarEmoji.style.display = 'block';
       }
     }
 
     // Muat Pengaturan Tersimpan
-    function loadSettings() {
+    async function loadSettings() {
+      apiUrlInput.value = localStorage.getItem(KEY_API_URL) || '';
       apiKeyInput.value = localStorage.getItem(KEY_API) || '';
       modelNameInput.value = localStorage.getItem(KEY_MODEL) || 'gemini-3.8-flash';
       ttsUrlInput.value = localStorage.getItem(KEY_TTS) || '';
-      systemPromptInput.value = localStorage.getItem(KEY_PROMPT) ||
+      systemPromptInput.value =
+        localStorage.getItem(KEY_PROMPT) ||
         'Kamu adalah Hikari, asisten AI yang ceria, ramah, dan berbicara santai dalam bahasa Indonesia.';
-      loadAvatar();
+      await updateUploadStatus();
+      await setAvatarExpression('neutral');
     }
 
     loadSettings();
 
-    // Event Upload Gambar dari Galeri
-    uploadAvatarInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
+    // Event Upload Video/Gambar untuk tiap ekspresi
+    EXPRESSIONS.forEach((expr) => {
+      const input = document.getElementById(`upload-${expr}`);
+      if (!input) return;
 
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const dataUrl = ev.target.result;
-        avatarImg.src = dataUrl;
-        avatarImg.style.display = 'block';
-        avatarEmoji.style.display = 'none';
+      input.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
 
         try {
-          localStorage.setItem(KEY_AVATAR, dataUrl);
+          await saveMediaToDB(expr, file);
+          await updateUploadStatus();
+          await setAvatarExpression(expr);
         } catch (err) {
-          alert('Ukuran gambar terlalu besar untuk disimpan permanen. Gunakan gambar di bawah 2 MB.');
+          alert('Gagal menyimpan media ke memori aplikasi: ' + err.message);
         }
-      };
-      reader.readAsDataURL(file);
+      });
     });
 
-    // Hapus Gambar Avatar
-    resetAvatarBtn.addEventListener('click', () => {
-      localStorage.removeItem(KEY_AVATAR);
-      uploadAvatarInput.value = '';
-      loadAvatar();
+    // Hapus Semua Avatar
+    resetAvatarBtn.addEventListener('click', async () => {
+      await clearAllMediaFromDB();
+      EXPRESSIONS.forEach((expr) => {
+        const input = document.getElementById(`upload-${expr}`);
+        if (input) input.value = '';
+      });
+      await updateUploadStatus();
+      await setAvatarExpression('neutral');
     });
 
     // Modal Pengaturan
-    openSettingsBtn.addEventListener('click', () => settingsModal.classList.add('active'));
+    openSettingsBtn.addEventListener('click', async () => {
+      await updateUploadStatus();
+      settingsModal.classList.add('active');
+    });
     closeSettingsBtn.addEventListener('click', () => settingsModal.classList.remove('active'));
     saveSettingsBtn.addEventListener('click', () => {
+      localStorage.setItem(KEY_API_URL, apiUrlInput.value.trim());
       localStorage.setItem(KEY_API, apiKeyInput.value.trim());
       localStorage.setItem(KEY_MODEL, modelNameInput.value.trim() || 'gemini-3.8-flash');
       localStorage.setItem(KEY_TTS, ttsUrlInput.value.trim());
@@ -477,8 +643,10 @@
     function setSpeaking(active) {
       if (active) {
         avatarImg.classList.add('speaking');
+        avatarVideo.classList.add('speaking');
       } else {
         avatarImg.classList.remove('speaking');
+        avatarVideo.classList.remove('speaking');
       }
     }
 
@@ -517,17 +685,18 @@
       }
     }
 
-    // Kirim Pesan ke Gemini API
+    // Kirim Pesan ke Gemini atau API OpenAI-compatible
     async function sendMessage() {
       const text = userInput.value.trim();
       if (!text) return;
 
+      const apiUrl = localStorage.getItem(KEY_API_URL);
       const apiKey = localStorage.getItem(KEY_API);
       const model = localStorage.getItem(KEY_MODEL) || 'gemini-3.8-flash';
       const systemPrompt = localStorage.getItem(KEY_PROMPT) || '';
 
       if (!apiKey) {
-        replyBox.textContent = '⚠️ Silakan masukkan Gemini API Key dulu di menu ⚙️ Pengaturan.';
+        replyBox.textContent = '⚠️ Silakan masukkan API Key dulu di menu ⚙️ Pengaturan.';
         settingsModal.classList.add('active');
         return;
       }
@@ -535,32 +704,70 @@
       userInput.value = '';
       btnSend.disabled = true;
       replyBox.textContent = 'Hikari sedang berpikir...';
+      await setAvatarExpression('thinking');
+
+      const emotionInstruction = `${systemPrompt}\n\nWAJIB awali setiap balasan dengan salah satu tag emosi ini sesuai suasana jawabanmu: [NETRAL], [SENANG], [SEDIH], [CEMBERUT], [MENGGODA], atau [BERPIKIR]. Gunakan [CEMBERUT] saat cemberut manja atau sedikit ngambek. Contoh: "[CEMBERUT] Ih, kok baru nyapa sekarang sih..."`;
 
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: {
-              parts: [{ text: systemPrompt }]
-            },
-            contents: [{
-              role: 'user',
-              parts: [{ text }]
-            }]
-          })
-        });
+        let rawReply = '';
 
-        if (!response.ok) {
-          throw new Error(`Error API LLM (${response.status})`);
+        if (apiUrl) {
+          // Format OpenAI-compatible (OpenRouter, Groq, OpenAI, DeepSeek, dll.)
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiKey}`
+            },
+            body: JSON.stringify({
+              model,
+              messages: [
+                { role: 'system', content: emotionInstruction },
+                { role: 'user', content: text }
+              ]
+            })
+          });
+
+          if (!response.ok) throw new Error(`Error API LLM (${response.status})`);
+          const data = await response.json();
+          rawReply = data?.choices?.[0]?.message?.content || '[NETRAL] Maaf, Hikari belum bisa menjawab itu.';
+        } else {
+          // Format bawaan Google Gemini
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: emotionInstruction }] },
+              contents: [{ role: 'user', parts: [{ text }] }]
+            })
+          });
+
+          if (!response.ok) throw new Error(`Error API LLM (${response.status})`);
+          const data = await response.json();
+          rawReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[NETRAL] Maaf, Hikari belum bisa menjawab itu.';
         }
 
-        const data = await response.json();
-        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Maaf, Hikari belum bisa menjawab itu.';
-        replyBox.textContent = reply;
-        speak(reply);
+        // Deteksi tag emosi
+        let detectedExpr = 'neutral';
+        const match = rawReply.match(/^\[(NETRAL|SENANG|SEDIH|CEMBERUT|MENGGODA|BERPIKIR)\]/i);
+        if (match) {
+          const tag = match[1].toUpperCase();
+          if (tag === 'SENANG') detectedExpr = 'happy';
+          else if (tag === 'SEDIH') detectedExpr = 'sad';
+          else if (tag === 'CEMBERUT') detectedExpr = 'pouty';
+          else if (tag === 'MENGGODA') detectedExpr = 'flirty';
+          else if (tag === 'BERPIKIR') detectedExpr = 'thinking';
+          else detectedExpr = 'neutral';
+        }
+
+        const cleanReply = rawReply.replace(/^\[(NETRAL|SENANG|SEDIH|CEMBERUT|MENGGODA|BERPIKIR)\]\s*/i, '');
+
+        await setAvatarExpression(detectedExpr);
+        replyBox.textContent = cleanReply;
+        speak(cleanReply);
       } catch (err) {
+        await setAvatarExpression('sad');
         replyBox.textContent = `⚠️ ${err.message}`;
       } finally {
         btnSend.disabled = false;
