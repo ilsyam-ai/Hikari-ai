@@ -1,6 +1,7 @@
 {
-  "name": "Hikari Ai",
-  "short_name": "Hikari",
+  "name": "Hikari AI",
+  "short_name": "Hikari AI",
+  "description": "Hikari AI pribadi dengan animasi karakter dan suara.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0f172a",
