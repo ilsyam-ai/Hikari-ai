@@ -632,8 +632,10 @@ function renderNotes() {
 $('open-notes').onclick = () => { renderNotes(); $('notes-modal').classList.add('active'); };
 $('close-notes').onclick = closeNotes;
 $('clear-notes').onclick = () => {
+  if (!confirm('Hapus semua catatan?')) return;
   notes.length = 0;
   storeNotes();
+  chatHistory.length = 0; // AI ikut melupakan obrolan
   replyTo = '';
   userInput.placeholder = 'Tulis pesan...';
   renderNotes();
