@@ -406,7 +406,7 @@ async function askAI(messages) {
   const apiKey = getSetting('api-key');
   const model = getSetting('model-name');
   // UBAH: aturan kapan tiap ekspresi dipakai
-  const system = `${getSetting('system-prompt')}\n\nWAJIB beri tag emosi di awal balasan, dan tag baru setiap suasana berubah di tengah balasan. Tag: [NETRAL] informasi biasa, [SENANG] kabar gembira, [SEDIH] minta maaf atau berempati, [CEMBERUT] ngambek manja, [MENGGODA] bercanda jahil, menggoda balik, saling ledek, atau dipuji, [BERPIKIR] menimbang sesuatu. Maksimal 3 tag per balasan.`;
+  const system = `${getSetting('system-prompt')}\n\nWAJIB beri tag emosi di awal balasan, dan tag baru setiap suasana berubah di tengah balasan. Tag: [NETRAL] informasi biasa, [SENANG] kabar gembira, [SEDIH] minta maaf atau berempati, [CEMBERUT] ngambek manja, [MENGGODA] menggoda balik, atau dipuji, [BERPIKIR] menimbang sesuatu. Maksimal 3 tag per balasan.`;
 
   // Base URL otomatis dilengkapi /chat/completions
   const url = apiUrl
