@@ -298,6 +298,12 @@ async function speak(text, expr) {
       setAvatar('talking');
     }
   };
+      // Dijalankan saat suara selesai
+  const end = () => {
+    if (id !== speechId) return;
+    setSpeaking(false);
+    setAvatar('neutral');
+  };
   
   // Pilihan 1: server TTS
   const ttsUrl = getSetting('tts-url');
