@@ -53,6 +53,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
 .modal-actions button{flex:1;padding:11px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:transparent;color:#fff;font-weight:600}
 .modal-actions .primary{background:#2563eb;border:none}
 .btn-danger{align-self:flex-start;padding:8px 12px;border-radius:8px;border:1px solid rgba(239,68,68,.5);background:rgba(239,68,68,.15);color:#fca5a5;font-size:12px}
+
+/* ===== TRANSISI HALUS ===== */
+.avatar-container{position:relative}
+.layer{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .3s ease} /* UBAH: lama transisi */
+.layer.show{opacity:1}
+
 </style>
 </head>
 <body>
@@ -66,7 +72,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
 <!-- ===== AVATAR + BALON CHAT ===== -->
 <main class="main-stage">
   <div class="avatar-container">
-    <video id="avatar-video" autoplay loop muted playsinline></video>
+    <video class="layer" loop muted playsinline></video>
+    <video class="layer" loop muted playsinline></video>
     <img id="avatar-img" alt="Hikari Avatar">
     <div id="avatar-emoji">😊</div>
   </div>
@@ -120,7 +127,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
 <script>
 /* ===== ELEMEN HALAMAN ===== */
 const $ = (id) => document.getElementById(id); // Singkatan ambil elemen
-const avatarVideo = $('avatar-video'), avatarImg = $('avatar-img'), avatarEmoji = $('avatar-emoji');
+const avatarImg = $('avatar-img'), avatarEmoji = $('avatar-emoji');
 const replyBox = $('reply-box'), userInput = $('user-input');
 const btnSend = $('btn-send'), btnMic = $('btn-mic'), modal = $('settings-modal');
 
@@ -193,24 +200,49 @@ async function preloadMedia() {
   for (const expr of EXPRESSIONS) await loadMedia(expr);
 }
 
-// Mengganti ekspresi; jika kosong pakai netral, lalu emoji
+// Mengganti ekspresi dengan cross-fade
+const videos = document.querySelectorAll('.layer');
+let active = 0;   // Lapisan yang sedang tampil
+let switchId = 0; // Abaikan pergantian yang sudah basi
+
 function setAvatar(expr = 'neutral') {
   if (expr === currentExpr) return;
   currentExpr = expr;
+  const id = ++switchId;
   const m = mediaCache[expr] || mediaCache.neutral;
 
-  avatarVideo.style.display = m?.isVideo ? 'block' : 'none';
   avatarImg.style.display = m && !m.isVideo ? 'block' : 'none';
   avatarEmoji.style.display = m ? 'none' : 'block';
 
-  if (m?.isVideo) {
-    if (avatarVideo.src !== m.url) avatarVideo.src = m.url;
-    avatarVideo.play().catch(() => {});
-  } else {
-    avatarVideo.pause();
+  // Bukan video: tampilkan gambar atau emoji
+  if (!m?.isVideo) {
+    videos.forEach((v) => { v.classList.remove('show'); v.pause(); });
     if (m) avatarImg.src = m.url;
     else avatarEmoji.textContent = EMOJI[expr];
+    return;
   }
+
+  const old = videos[active];
+  if (old.classList.contains('show') && old.src === m.url) {
+    old.play().catch(() => {});
+    return;
+  }
+
+  // Siapkan video baru di lapisan tersembunyi, lalu tukar
+  const next = videos[1 - active];
+  next.src = m.url;
+  next.play().then(() => {
+    if (id !== switchId) return;
+    next.classList.add('show');
+    old.classList.remove('show');
+    active = 1 - active;
+    setTimeout(() => { if (id === switchId) old.pause(); }, 300); // Samakan dengan CSS
+  }).catch(() => {});
+}
+
+// Efek memantul saat bicara
+function setSpeaking(on) {
+  document.querySelector('.avatar-container').classList.toggle('speaking', on);
 }
 
 // Efek memantul saat bicara
