@@ -280,19 +280,25 @@ async function speak(text, expr) {
   const clean = text.replace(/[*_#`]|\p{Extended_Pictographic}/gu, ''); // Buang simbol & emoji
 
   // Dijalankan saat suara mulai
+  // Emosi tampil dulu, lalu pindah ke klip bicara
   const start = () => {
     if (id !== speechId) return;
     const hasTalking = Boolean(mediaCache.talking);
-    setAvatar(hasTalking ? 'talking' : expr);
-    setSpeaking(!hasTalking);
-  };
-  // Dijalankan saat suara selesai
-  const end = () => {
-    if (id !== speechId) return;
-    setSpeaking(false);
-    setAvatar('neutral');
-  };
+    const hasEmotion = expr !== 'neutral' && Boolean(mediaCache[expr]);
 
+    if (!hasTalking) {
+      setAvatar(expr);
+      setSpeaking(true);
+    } else if (hasEmotion) {
+      setAvatar(expr);
+      setTimeout(() => {
+        if (id === speechId && currentExpr === expr) setAvatar('talking');
+      }, 4000); // UBAH: lama ekspresi tampil
+    } else {
+      setAvatar('talking');
+    }
+  };
+  
   // Pilihan 1: server TTS
   const ttsUrl = getSetting('tts-url');
   if (ttsUrl) {
