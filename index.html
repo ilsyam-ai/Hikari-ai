@@ -487,7 +487,7 @@ if (Recognition) {
    9. MENU PENGATURAN
    ========================================================= */
 EXPRESSIONS.forEach((expr) => {
-  $('upload-list').insertAdjacentHTML('beforeend', `
+    $(expr.includes('talk') ? 'upload-talk' : 'upload-list').insertAdjacentHTML('beforeend', `
     <div class="field" style="margin-bottom:8px">
       <label for="upload-${expr}">${LABELS[expr]} <span class="badge-ok" id="status-${expr}"></span></label>
       <input type="file" id="upload-${expr}" accept="video/*,image/*">
