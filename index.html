@@ -273,36 +273,57 @@ function stopSpeech() {
   setSpeaking(false);
 }
 
+// Jalankan "next" setelah klip ekspresi tamat satu putaran
+function afterClip(expr, id, next) {
+  if (id !== speechId || currentExpr !== expr) return;
+  const m = mediaCache[expr] || mediaCache.neutral;
+  const v = videos[active];
+
+  // Tunggu sampai video yang benar sudah tampil
+  if (m?.isVideo && (v.src !== m.url || v.readyState < 1)) {
+    setTimeout(() => afterClip(expr, id, next), 100);
+    return;
+  }
+
+  const wait = m?.isVideo && Number.isFinite(v.duration)
+    ? Math.max(0, (v.duration - v.currentTime) * 1000 - 300) // 300 = lama transisi
+    : 4000; // Untuk gambar atau emoji
+
+  setTimeout(() => {
+    if (id === speechId && currentExpr === expr) next();
+  }, wait);
+}
+
+  
 // Membacakan teks sambil menampilkan ekspresi
 async function speak(text, expr) {
   stopSpeech();
   const id = speechId;
   const clean = text.replace(/[*_#`]|\p{Extended_Pictographic}/gu, '');
 
-  // Saat suara mulai: emosi dulu, lalu klip bicara
+    // Saat suara mulai: emosi dulu sampai tamat, lalu klip bicara
+  let done = false; // true jika suara sudah selesai
   const start = () => {
     if (id !== speechId) return;
     const hasTalking = Boolean(mediaCache.talking);
     const hasEmotion = expr !== 'neutral' && Boolean(mediaCache[expr]);
 
-    if (!hasTalking) {
+    if (hasTalking && hasEmotion) {
       setAvatar(expr);
-      setSpeaking(true);
-    } else if (hasEmotion) {
-      setAvatar(expr);
-      setTimeout(() => {
-        if (id === speechId && currentExpr === expr) setAvatar('talking');
-      }, 4000); // UBAH: lama ekspresi tampil
+      afterClip(expr, id, () => setAvatar(done ? 'neutral' : 'talking'));
     } else {
-      setAvatar('talking');
+      setAvatar(hasTalking ? 'talking' : expr);
+      setSpeaking(!hasTalking);
     }
   };
 
   // Saat suara selesai
   const end = () => {
     if (id !== speechId) return;
+    done = true;
     setSpeaking(false);
-    setAvatar('neutral');
+    if (currentExpr === 'talking') setAvatar('neutral');
+    else afterClip(currentExpr, id, () => setAvatar('neutral'));
   };
 
   // Pilihan 1: server TTS
