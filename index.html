@@ -16,6 +16,7 @@ body{position:fixed;top:0;left:0;width:100%;height:100dvh;display:flex;flex-dire
 .header{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:#0b1120;border-bottom:1px solid rgba(255,255,255,.08)}
 .status-wrap{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px}
 .status-dot{width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e}
+.header-actions{display:flex;gap:8px}
 .btn-icon{width:40px;height:40px;border-radius:12px;font-size:18px;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15)}
 
 /* ===== AVATAR ===== */
@@ -61,6 +62,10 @@ body{position:fixed;top:0;left:0;width:100%;height:100dvh;display:flex;flex-dire
 .group{border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:10px 12px;flex-shrink:0}
 .group summary{font-size:13px;font-weight:700;color:#60a5fa;cursor:pointer}
 .group .field{margin-top:10px}
+
+/* ===== CATATAN SESI ===== */
+.note{margin-bottom:10px;padding:10px;border-radius:10px;background:#1e293b;font-size:13px;white-space:pre-wrap}
+.note button{margin:8px 8px 0 0;padding:6px 10px;border-radius:8px;color:#fff;background:#334155;border:none}
 </style>
 </head>
 <body>
@@ -68,7 +73,10 @@ body{position:fixed;top:0;left:0;width:100%;height:100dvh;display:flex;flex-dire
 <!-- ===== HEADER ===== -->
 <header class="header">
   <div class="status-wrap"><span class="status-dot"></span><span>Hikari AI</span></div>
-  <button class="btn-icon" id="open-settings" aria-label="Pengaturan">⚙️</button>
+  <div class="header-actions">
+    <button class="btn-icon" id="open-notes" aria-label="Catatan">📝</button>
+    <button class="btn-icon" id="open-settings" aria-label="Pengaturan">⚙️</button>
+  </div>
 </header>
 
 <!-- ===== AVATAR + BALON CHAT ===== -->
@@ -126,6 +134,18 @@ body{position:fixed;top:0;left:0;width:100%;height:100dvh;display:flex;flex-dire
     <div class="modal-actions">
       <button id="close-settings">Tutup</button>
       <button class="primary" id="save-settings">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CATATAN SESI ===== -->
+<div class="modal-overlay" id="notes-modal">
+  <div class="modal">
+    <h3>📝 Catatan Sesi</h3>
+    <div id="notes-list"></div>
+    <div class="modal-actions">
+      <button id="clear-notes">Hapus</button>
+      <button class="primary" id="close-notes">Tutup</button>
     </div>
   </div>
 </div>
@@ -250,7 +270,7 @@ function setAvatar(expr = 'neutral') {
 
   const next = videos[1 - active];
   next.src = m.url;
-  return next.play().then(() => { // BARU: return agar bisa ditunggu
+  return next.play().then(() => {
     if (id !== switchId) return;
     next.classList.add('show');
     old.classList.remove('show');
@@ -330,7 +350,7 @@ function fetchAudio(text) {
   }).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
 }
 
-// BARU: putar animasi ekspresi sampai tamat sebelum bicara
+// Putar animasi ekspresi sampai tamat sebelum bicara
 async function playIntro(expr, id) {
   // Hanya jika klip ekspresi DAN klip bicaranya ada
   if (!mediaCache[expr] || !mediaCache[`${expr}_talk`]) return;
@@ -343,8 +363,8 @@ async function playIntro(expr, id) {
 
 // Bacakan satu potongan sampai selesai
 async function playSegment({ expr, text }, blob, id) {
-  await playIntro(expr, id); // BARU
-  if (id !== speechId) return; // BARU
+  await playIntro(expr, id);
+  if (id !== speechId) return;
 
   if (blob) {
     try {
@@ -406,7 +426,7 @@ async function askAI(messages) {
   const apiKey = getSetting('api-key');
   const model = getSetting('model-name');
   // UBAH: aturan kapan tiap ekspresi dipakai
-  const system = `${getSetting('system-prompt')}\n\nWAJIB beri tag emosi di awal balasan, dan tag baru setiap suasana berubah di tengah balasan. Tag: [NETRAL] informasi biasa, [SENANG] kabar gembira, [SEDIH] minta maaf atau berempati, [CEMBERUT] ngambek manja, [MENGGODA] menggoda balik, atau dipuji, [BERPIKIR] menimbang sesuatu. Maksimal 3 tag per balasan.`;
+  const system = `${getSetting('system-prompt')}\n\nWAJIB beri tag emosi di awal balasan, dan tag baru setiap suasana berubah di tengah balasan. Tag: [NETRAL] informasi biasa, [SENANG] kabar gembira, [SEDIH] minta maaf atau berempati, [CEMBERUT] ngambek manja, [MENGGODA] menggoda balik atau dipuji, [BERPIKIR] menimbang sesuatu. Maksimal 3 tag per balasan.`;
 
   // Base URL otomatis dilengkapi /chat/completions
   const url = apiUrl
@@ -454,18 +474,24 @@ async function sendMessage() {
   busy = true;
   btnSend.disabled = true;
   userInput.value = '';
+  userInput.blur(); // Sembunyikan keyboard
   stopSpeech();
   setAvatar('neutral');
   replyBox.textContent = 'Hikari sedang berpikir...';
   const timer = setTimeout(() => setAvatar('thinking'), 2000); // UBAH: jeda berpikir
 
   try {
-    const raw = await askAI([...chatHistory, { role: 'user', content: text }]);
-    chatHistory.push({ role: 'user', content: text }, { role: 'assistant', content: raw });
+    const content = replyTo ? `(Membalas jawabanmu: "${replyTo}")\n${text}` : text;
+    const raw = await askAI([...chatHistory, { role: 'user', content }]);
+    chatHistory.push({ role: 'user', content }, { role: 'assistant', content: raw });
     chatHistory.splice(0, Math.max(0, chatHistory.length - 10)); // UBAH: jumlah diingat (genap)
+    notes.push({ q: text, raw });
+    storeNotes();
+    replyTo = '';
+    userInput.placeholder = 'Tulis pesan...';
 
     clearTimeout(timer);
-    replyBox.textContent = raw.replace(new RegExp(TAG_PATTERN, 'gi'), '');
+    replyBox.textContent = cleanTags(raw);
     speak(raw);
   } catch (err) {
     clearTimeout(timer);
@@ -480,7 +506,6 @@ async function sendMessage() {
   }
 }
 
-btnSend.addEventListener('pointerdown', (e) => e.preventDefault()); // Keyboard tidak menutup
 btnSend.addEventListener('click', sendMessage);
 userInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendMessage(); });
 
@@ -564,6 +589,57 @@ $('save-settings').addEventListener('click', () => {
 });
 
 /* =========================================================
+   CATATAN SESI & BALAS
+   ========================================================= */
+const notes = JSON.parse(sessionStorage.getItem('hikari_notes') || '[]');
+let replyTo = '';
+const cleanTags = (raw) => raw.replace(new RegExp(TAG_PATTERN, 'gi'), '');
+const storeNotes = () => sessionStorage.setItem('hikari_notes', JSON.stringify(notes));
+const closeNotes = () => $('notes-modal').classList.remove('active');
+
+function noteButton(label, action) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.onclick = action;
+  return b;
+}
+
+function renderNotes() {
+  const list = $('notes-list');
+  list.textContent = notes.length ? '' : 'Belum ada catatan.';
+  notes.forEach(({ q, raw }) => {
+    const card = document.createElement('div');
+    card.className = 'note';
+    card.textContent = `Kamu: ${q}\nHikari: ${cleanTags(raw)}\n`;
+    card.append(
+      noteButton('🔁 Putar ulang', () => {
+        if (busy) return;
+        closeNotes();
+        replyBox.textContent = cleanTags(raw);
+        speak(raw);
+      }),
+      noteButton('↩️ Balas', () => {
+        replyTo = cleanTags(raw).slice(0, 300);
+        userInput.placeholder = `Balas: ${replyTo.slice(0, 25)}...`;
+        closeNotes();
+        userInput.focus();
+      })
+    );
+    list.append(card);
+  });
+}
+
+$('open-notes').onclick = () => { renderNotes(); $('notes-modal').classList.add('active'); };
+$('close-notes').onclick = closeNotes;
+$('clear-notes').onclick = () => {
+  notes.length = 0;
+  storeNotes();
+  replyTo = '';
+  userInput.placeholder = 'Tulis pesan...';
+  renderNotes();
+};
+
+/* =========================================================
    10. UKURAN AVATAR & KEYBOARD
    ========================================================= */
 function lockAvatar() {
@@ -618,7 +694,7 @@ async function playIdleThinking() {
 setInterval(() => {
   if (idleThinking) return;
   const resting = currentExpr === 'neutral' && !busy && !document.hidden
-    && !modal.classList.contains('active')
+    && !document.querySelector('.modal-overlay.active')
     && !avatarBox.classList.contains('speaking')
     && !btnMic.classList.contains('listening');
 
