@@ -551,7 +551,48 @@ screen.orientation?.addEventListener('change', () => {
   document.body.style.height = '';
   setTimeout(lockAvatar, 500);
 });
+  
+/* ===== DIAM LAMA: TAMPILKAN EKSPRESI BERPIKIR ===== */
+const IDLE_LIMIT = 30000; // UBAH: 60000 = 1 menit
+let lastActivity = Date.now();
+let idleThinking = false;
 
+// Sentuhan atau ketikan membangunkan avatar
+function wake() {
+  lastActivity = Date.now();
+  if (idleThinking) {
+    idleThinking = false;
+    if (currentExpr === 'thinking') setAvatar('neutral');
+  }
+}
+['pointerdown', 'keydown', 'input'].forEach((e) => document.addEventListener(e, wake));
+
+// Putar klip berpikir sekali, lalu kembali idle
+async function playIdleThinking() {
+  idleThinking = true;
+  setAvatar('thinking');
+  await new Promise((r) => setTimeout(r, 500)); // Tunggu video tampil
+  await waitClip();
+  if (idleThinking && currentExpr === 'thinking') {
+    setAvatar('neutral');
+    idleThinking = false;
+    lastActivity = Date.now(); // Hitung 1 menit lagi
+  }
+}
+
+// Periksa tiap detik
+setInterval(() => {
+  if (idleThinking) return;
+  const resting = currentExpr === 'neutral' && !busy && !document.hidden
+    && !modal.classList.contains('active')
+    && !avatarBox.classList.contains('speaking')
+    && !btnMic.classList.contains('listening');
+
+  if (!resting) { lastActivity = Date.now(); return; }
+  if (mediaCache.thinking && Date.now() - lastActivity >= IDLE_LIMIT) playIdleThinking();
+}, 1000);
+
+  
 /* =========================================================
    11. SAAT APLIKASI DIBUKA
    ========================================================= */
