@@ -1,807 +1,457 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#0b1120">
-  <title>Hikari AI</title>
-  <!-- Wajib untuk PWABuilder -->
-  <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="icon-512.png">
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0b1120"> <!-- UBAH: warna status bar HP -->
+<title>Hikari AI</title> <!-- UBAH: judul aplikasi -->
+<link rel="manifest" href="manifest.json"> <!-- Wajib untuk PWABuilder -->
+<link rel="apple-touch-icon" href="icon-512.png"> <!-- Ikon aplikasi -->
+<style>
+/* ===== DASAR ===== */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#050a15;color:#f8fafc;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background-color: #050a15;
-      color: #f8fafc;
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
+/* ===== HEADER ===== */
+.header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:rgba(11,17,32,.85);border-bottom:1px solid rgba(255,255,255,.08)}
+.status-wrap{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px}
+.status-dot{width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e} /* Titik online */
+.btn-icon{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:#fff;width:40px;height:40px;border-radius:12px;font-size:18px}
 
-    /* Header */
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 14px 18px;
-      background: rgba(11, 17, 32, 0.85);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      z-index: 10;
-    }
+/* ===== AREA AVATAR ===== */
+/* UBAH: warna latar di belakang avatar ada di radial-gradient */
+.main-stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding:12px 16px 16px;overflow:hidden;background:radial-gradient(circle at 50% 45%,#111f3f 0%,#050a15 70%)}
+.avatar-container{width:100%;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+#avatar-img,#avatar-video{max-width:100%;max-height:100%;height:100%;object-fit:contain;display:none} /* contain = tidak terpotong */
+.speaking{animation:bounceSpeak .45s ease-in-out infinite alternate} /* UBAH: kecepatan pantulan */
+@keyframes bounceSpeak{from{transform:none}to{transform:translateY(-6px) scale(1.015)}} /* UBAH: tinggi pantulan */
+#avatar-emoji{font-size:110px;user-select:none} /* Cadangan jika avatar kosong */
 
-    .status-wrap {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 600;
-      font-size: 16px;
-    }
+/* ===== BALON CHAT ===== */
+/* UBAH: max-height = tinggi balon, font-size = ukuran teks */
+.reply-box{width:100%;max-width:480px;max-height:24vh;overflow-y:auto;background:rgba(15,23,42,.88);border:1px solid rgba(148,163,184,.25);border-radius:16px;padding:12px 16px;font-size:14.5px;line-height:1.5;text-align:center;white-space:pre-wrap}
 
-    .status-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background-color: #22c55e;
-      box-shadow: 0 0 8px #22c55e;
-    }
+/* ===== INPUT BAWAH ===== */
+.input-bar{display:flex;align-items:center;gap:8px;padding:10px 12px 14px;background:#0b1120}
+.btn-mic{background:#1e293b;border:1px solid rgba(255,255,255,.15);color:#fff;width:44px;height:44px;border-radius:50%;font-size:18px;flex-shrink:0}
+.btn-mic.listening{background:#dc2626} /* Merah saat merekam */
+#user-input{flex:1;min-width:0;height:44px;background:#1e293b;border:1px solid rgba(255,255,255,.15);border-radius:22px;padding:0 16px;color:#fff;font-size:14.5px;outline:none}
+.btn-send{height:44px;padding:0 18px;border:none;border-radius:22px;background:#2563eb;color:#fff;font-weight:600;flex-shrink:0} /* UBAH: warna tombol Kirim */
+.btn-send:disabled{opacity:.5}
 
-    .btn-icon {
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      color: #fff;
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      font-size: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-
-    /* Area Utama (Avatar Portrait Utuh) */
-    .main-stage {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-end;
-      position: relative;
-      padding: 12px 16px 16px;
-      overflow: hidden;
-      background: radial-gradient(circle at 50% 45%, #111f3f 0%, #050a15 70%);
-    }
-
-    .avatar-container {
-      width: 100%;
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 0;
-      margin-bottom: 12px;
-    }
-
-    /* Gambar & Video Portrait Utuh - Tidak Bulat & Tidak Terpotong */
-    #avatar-img,
-    #avatar-video {
-      max-width: 100%;
-      max-height: 100%;
-      width: auto;
-      height: 100%;
-      object-fit: contain;
-      border-radius: 0;
-      display: none;
-      filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.5));
-      transition: transform 0.25s ease;
-    }
-
-    .speaking {
-      animation: bounceSpeak 0.45s ease-in-out infinite alternate;
-    }
-
-    @keyframes bounceSpeak {
-      from { transform: translateY(0px) scale(1); }
-      to { transform: translateY(-6px) scale(1.015); }
-    }
-
-    #avatar-emoji {
-      font-size: 110px;
-      user-select: none;
-      transition: transform 0.2s ease;
-    }
-
-    /* Kotak Balon Chat */
-    .reply-box {
-      width: 100%;
-      max-width: 480px;
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-radius: 16px;
-      padding: 12px 16px;
-      font-size: 14.5px;
-      line-height: 1.5;
-      color: #f1f5f9;
-      text-align: center;
-      max-height: 24vh;
-      overflow-y: auto;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
-    }
-
-    /* Area Input Bawah */
-    .input-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 12px 14px;
-      background: #0b1120;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .btn-mic {
-      background: #1e293b;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      color: #fff;
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      font-size: 18px;
-      flex-shrink: 0;
-      cursor: pointer;
-    }
-
-    .btn-mic.listening {
-      background: #dc2626;
-      border-color: #ef4444;
-    }
-
-    #user-input {
-      flex: 1;
-      height: 44px;
-      background: #1e293b;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 22px;
-      padding: 0 16px;
-      color: #fff;
-      font-size: 14.5px;
-      outline: none;
-    }
-
-    #user-input::placeholder {
-      color: #94a3b8;
-    }
-
-    .btn-send {
-      height: 44px;
-      padding: 0 18px;
-      border: none;
-      border-radius: 22px;
-      background: #2563eb;
-      color: #fff;
-      font-weight: 600;
-      font-size: 14.5px;
-      flex-shrink: 0;
-      cursor: pointer;
-    }
-
-    .btn-send:disabled {
-      opacity: 0.5;
-    }
-
-    /* Modal Pengaturan */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.75);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 50;
-    }
-
-    .modal-overlay.active {
-      display: flex;
-    }
-
-    .modal {
-      width: 100%;
-      max-width: 420px;
-      background: #0f172a;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 20px;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      max-height: 90dvh;
-      overflow-y: auto;
-    }
-
-    .modal h3 {
-      font-size: 18px;
-      margin-bottom: 2px;
-    }
-
-    .section-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: #60a5fa;
-      margin-top: 4px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-      padding-bottom: 4px;
-    }
-
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .field label {
-      font-size: 12.5px;
-      color: #cbd5e1;
-      font-weight: 500;
-    }
-
-    .field input[type="text"],
-    .field input[type="password"],
-    .field textarea {
-      width: 100%;
-      background: #1e293b;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 10px;
-      padding: 10px 12px;
-      color: #fff;
-      font-size: 14px;
-      outline: none;
-    }
-
-    .field input[type="file"] {
-      background: #1e293b;
-      border: 1px dashed rgba(148, 163, 184, 0.5);
-      border-radius: 10px;
-      padding: 8px 10px;
-      color: #cbd5e1;
-      font-size: 12.5px;
-    }
-
-    .hint {
-      font-size: 11px;
-      color: #94a3b8;
-    }
-
-    .badge-ok {
-      color: #4ade80;
-      font-size: 11px;
-      margin-left: 6px;
-    }
-
-    .modal-actions {
-      display: flex;
-      gap: 10px;
-      margin-top: 6px;
-    }
-
-    .btn-secondary {
-      flex: 1;
-      padding: 11px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: transparent;
-      color: #fff;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-danger {
-      padding: 8px 12px;
-      border-radius: 8px;
-      border: 1px solid rgba(239, 68, 68, 0.5);
-      background: rgba(239, 68, 68, 0.15);
-      color: #fca5a5;
-      font-size: 12px;
-      cursor: pointer;
-      align-self: flex-start;
-    }
-
-    .btn-primary {
-      flex: 1;
-      padding: 11px;
-      border-radius: 12px;
-      border: none;
-      background: #2563eb;
-      color: #fff;
-      font-weight: 600;
-      cursor: pointer;
-    }
-  </style>
+/* ===== JENDELA PENGATURAN ===== */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal-overlay.active{display:flex}
+.modal{width:100%;max-width:420px;max-height:90dvh;overflow-y:auto;background:#0f172a;border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.section-title{font-size:13px;font-weight:700;color:#60a5fa;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:4px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:12.5px;color:#cbd5e1}
+.field input,.field textarea{width:100%;background:#1e293b;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:10px 12px;color:#fff;font-size:14px}
+.hint{font-size:11px;color:#94a3b8}
+.badge-ok{color:#4ade80;font-size:11px;margin-left:6px}
+.modal-actions{display:flex;gap:10px}
+.modal-actions button{flex:1;padding:11px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:transparent;color:#fff;font-weight:600}
+.modal-actions .primary{background:#2563eb;border:none}
+.btn-danger{align-self:flex-start;padding:8px 12px;border-radius:8px;border:1px solid rgba(239,68,68,.5);background:rgba(239,68,68,.15);color:#fca5a5;font-size:12px}
+</style>
 </head>
 <body>
 
-  <!-- Header -->
-  <header class="header">
-    <div class="status-wrap">
-      <span class="status-dot"></span>
-      <span>Hikari AI</span>
+<!-- ===== HEADER ===== -->
+<header class="header">
+  <div class="status-wrap"><span class="status-dot"></span><span>Hikari AI</span></div> <!-- UBAH: nama -->
+  <button class="btn-icon" id="open-settings" aria-label="Pengaturan">⚙️</button>
+</header>
+
+<!-- ===== AVATAR + BALON CHAT ===== -->
+<main class="main-stage">
+  <div class="avatar-container">
+    <video id="avatar-video" autoplay loop muted playsinline></video>
+    <img id="avatar-img" alt="Hikari Avatar">
+    <div id="avatar-emoji">😊</div>
+  </div>
+  <div class="reply-box" id="reply-box">Halo! Kenalin, aku Hikari, teman ngobrolmu!</div> <!-- UBAH: sapaan awal -->
+</main>
+
+<!-- ===== INPUT ===== -->
+<footer class="input-bar">
+  <button class="btn-mic" id="btn-mic" aria-label="Bicara">🎤</button>
+  <input type="text" id="user-input" placeholder="Tulis pesan..." autocomplete="off">
+  <button class="btn-send" id="btn-send">Kirim</button>
+</footer>
+
+<!-- ===== PENGATURAN ===== -->
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal">
+    <h3>⚙️ Pengaturan Hikari AI</h3>
+    <div class="section-title">Avatar (Video / Gambar)</div>
+    <span class="hint">Disarankan WebM transparan atau PNG/WebP.</span>
+    <div id="upload-list"></div> <!-- Diisi otomatis dari daftar LABELS -->
+    <button type="button" class="btn-danger" id="reset-avatar">Hapus Semua Avatar</button>
+
+    <div class="section-title">Koneksi AI & Suara</div>
+    <div class="field">
+      <label for="api-url">Base URL API (kosongkan untuk Gemini)</label>
+      <input type="text" id="api-url" placeholder="https://openrouter.ai/api/v1/chat/completions">
     </div>
-    <button class="btn-icon" id="open-settings" aria-label="Pengaturan">⚙️</button>
-  </header>
-
-  <!-- Area Avatar Portrait (Mendukung Video & Gambar) -->
-  <main class="main-stage">
-    <div class="avatar-container">
-      <video id="avatar-video" autoplay loop muted playsinline></video>
-      <img id="avatar-img" src="" alt="Hikari Avatar">
-      <div id="avatar-emoji">😊</div>
+    <div class="field">
+      <label for="api-key">API Key</label>
+      <input type="password" id="api-key">
     </div>
-
-    <div class="reply-box" id="reply-box">
-      Halo! Kenalin, aku Hikari, teman ngobrolmu yang paling seru!
+    <div class="field">
+      <label for="model-name">Nama Model</label>
+      <input type="text" id="model-name">
     </div>
-  </main>
-
-  <!-- Area Input -->
-  <footer class="input-bar">
-    <button class="btn-mic" id="btn-mic" aria-label="Bicara">🎤</button>
-    <input type="text" id="user-input" placeholder="Tulis pesan..." autocomplete="off">
-    <button class="btn-send" id="btn-send">Kirim</button>
-  </footer>
-
-  <!-- Modal Pengaturan -->
-  <div class="modal-overlay" id="settings-modal">
-    <div class="modal">
-      <h3>⚙️ Pengaturan Hikari AI</h3>
-
-      <div class="section-title">Avatar 6 Ekspresi (Video 4 Detik / Gambar)</div>
-      <span class="hint">Disimpan di IndexedDB (kapasitas besar). Bisa pakai video MP4/WebM (disarankan ≤ 4 detik) atau gambar PNG/WebP.</span>
-
-      <div class="field">
-        <label for="upload-neutral">Netral / Normal (Utama) <span class="badge-ok" id="status-neutral"></span></label>
-        <input type="file" id="upload-neutral" accept="video/*,image/*">
-      </div>
-
-      <div class="field">
-        <label for="upload-happy">Senang / Ceria <span class="badge-ok" id="status-happy"></span></label>
-        <input type="file" id="upload-happy" accept="video/*,image/*">
-      </div>
-
-      <div class="field">
-        <label for="upload-sad">Sedih / Maaf <span class="badge-ok" id="status-sad"></span></label>
-        <input type="file" id="upload-sad" accept="video/*,image/*">
-      </div>
-
-      <div class="field">
-        <label for="upload-pouty">Cemberut Manja <span class="badge-ok" id="status-pouty"></span></label>
-        <input type="file" id="upload-pouty" accept="video/*,image/*">
-      </div>
-
-      <div class="field">
-        <label for="upload-flirty">Menggoda / Genit <span class="badge-ok" id="status-flirty"></span></label>
-        <input type="file" id="upload-flirty" accept="video/*,image/*">
-      </div>
-
-      <div class="field">
-        <label for="upload-thinking">Berpikir / Mikir <span class="badge-ok" id="status-thinking"></span></label>
-        <input type="file" id="upload-thinking" accept="video/*,image/*">
-      </div>
-
-      <button type="button" class="btn-danger" id="reset-avatar">Hapus Semua Avatar</button>
-
-      <div class="section-title">Koneksi AI & Suara</div>
-
-      <div class="field">
-        <label for="api-url">Base URL API (Opsional - kosongkan untuk Gemini)</label>
-        <input type="text" id="api-url" placeholder="https://openrouter.ai/api/v1/chat/completions">
-        <span class="hint">Untuk OpenRouter, Groq, OpenAI, DeepSeek, atau server lokal.</span>
-      </div>
-
-      <div class="field">
-        <label for="api-key">API Key</label>
-        <input type="password" id="api-key" placeholder="AIzaSy... atau sk-...">
-      </div>
-
-      <div class="field">
-        <label for="model-name">Nama Model</label>
-        <input type="text" id="model-name" value="gemini-3.8-flash">
-        <span class="hint">Contoh: gemini-3.8-flash atau model lain dari providermu</span>
-      </div>
-
-      <div class="field">
-        <label for="tts-url">URL Server TTS (Opsional)</label>
-        <input type="text" id="tts-url" placeholder="Kosongkan jika pakai suara bawaan HP">
-      </div>
-
-      <div class="field">
-        <label for="system-prompt">Kepribadian AI</label>
-        <textarea id="system-prompt" rows="3">Kamu adalah Hikari, asisten AI yang ceria, ramah, dan berbicara santai dalam bahasa Indonesia.</textarea>
-      </div>
-
-      <div class="modal-actions">
-        <button class="btn-secondary" id="close-settings">Tutup</button>
-        <button class="btn-primary" id="save-settings">Simpan</button>
-      </div>
+    <div class="field">
+      <label for="tts-url">URL Server TTS (opsional)</label>
+      <input type="text" id="tts-url" placeholder="Kosongkan untuk suara HP">
+    </div>
+    <div class="field">
+      <label for="system-prompt">Kepribadian AI</label>
+      <textarea id="system-prompt" rows="3"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button id="close-settings">Tutup</button>
+      <button class="primary" id="save-settings">Simpan</button>
     </div>
   </div>
+</div>
 
-  <script>
-    // Elemen DOM
-    const avatarVideo = document.getElementById('avatar-video');
-    const avatarImg = document.getElementById('avatar-img');
-    const avatarEmoji = document.getElementById('avatar-emoji');
-    const replyBox = document.getElementById('reply-box');
-    const userInput = document.getElementById('user-input');
-    const btnSend = document.getElementById('btn-send');
-    const btnMic = document.getElementById('btn-mic');
+<script>
+/* ===== ELEMEN HALAMAN ===== */
+const $ = (id) => document.getElementById(id); // Singkatan ambil elemen
+const avatarVideo = $('avatar-video'), avatarImg = $('avatar-img'), avatarEmoji = $('avatar-emoji');
+const replyBox = $('reply-box'), userInput = $('user-input');
+const btnSend = $('btn-send'), btnMic = $('btn-mic'), modal = $('settings-modal');
 
-    const settingsModal = document.getElementById('settings-modal');
-    const openSettingsBtn = document.getElementById('open-settings');
-    const closeSettingsBtn = document.getElementById('close-settings');
-    const saveSettingsBtn = document.getElementById('save-settings');
+/* ===== DAFTAR EKSPRESI ===== */
+// UBAH: ekspresi baru = tambah di LABELS, EMOJI, TAGS, TAG_PATTERN, dan instruksi tag di askAI()
+const LABELS = {
+  neutral: 'Netral / Idle (utama)', talking: 'Bicara (opsional)', happy: 'Senang',
+  sad: 'Sedih / Maaf', pouty: 'Cemberut Manja', flirty: 'Menggoda', thinking: 'Berpikir'
+};
+const EXPRESSIONS = Object.keys(LABELS);
+const EMOJI = { neutral:'😊', talking:'😄', happy:'😁', sad:'😢', pouty:'🥺', flirty:'😏', thinking:'🤔' };
+const TAGS = { NETRAL:'neutral', SENANG:'happy', SEDIH:'sad', CEMBERUT:'pouty', MENGGODA:'flirty', BERPIKIR:'thinking' }; // Tag AI -> ekspresi
+const TAG_PATTERN = '\\[(NETRAL|SENANG|SEDIH|CEMBERUT|MENGGODA|BERPIKIR)\\]\\s*'; // Pola pencari tag
 
-    const resetAvatarBtn = document.getElementById('reset-avatar');
-    const apiUrlInput = document.getElementById('api-url');
-    const apiKeyInput = document.getElementById('api-key');
-    const modelNameInput = document.getElementById('model-name');
-    const ttsUrlInput = document.getElementById('tts-url');
-    const systemPromptInput = document.getElementById('system-prompt');
+/* ===== PENGATURAN BAWAAN ===== */
+// Format: id input: [nama penyimpanan, nilai awal]
+const SETTINGS = {
+  'api-url': ['hikari_api_url', ''],
+  'api-key': ['hikari_api_key', ''], // JANGAN tulis API key di sini
+  'model-name': ['hikari_model', 'gemini-3.8-flash'], // UBAH: model bawaan
+  'tts-url': ['hikari_tts_url', ''],
+  'system-prompt': ['hikari_system_prompt', 'Kamu adalah Hikari, asisten AI yang ceria, ramah, dan berbicara santai dalam bahasa Indonesia.'] // UBAH: kepribadian
+};
+const getSetting = (id) => localStorage.getItem(SETTINGS[id][0]) || SETTINGS[id][1];
 
-    // Konstanta
-    const EXPRESSIONS = ['neutral', 'happy', 'sad', 'pouty', 'flirty', 'thinking'];
-    const EMOJI_FALLBACK = {
-      neutral: '😊',
-      happy: '😁',
-      sad: '😢',
-      pouty: '🥺',
-      flirty: '😏',
-      thinking: '🤔'
+/* ===== PENYIMPANAN AVATAR (IndexedDB) ===== */
+let dbPromise;
+// Membuka database (cukup sekali)
+function openDB() {
+  dbPromise ||= new Promise((resolve, reject) => {
+    const req = indexedDB.open('HikariAvatarDB', 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains('avatars')) req.result.createObjectStore('avatars');
     };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbPromise;
+}
 
-    const KEY_API_URL = 'hikari_api_url';
-    const KEY_API = 'hikari_api_key';
-    const KEY_MODEL = 'hikari_model';
-    const KEY_TTS = 'hikari_tts_url';
-    const KEY_PROMPT = 'hikari_system_prompt';
+// Menjalankan satu operasi: baca, simpan, atau hapus
+async function dbRun(mode, action) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('avatars', mode);
+    const req = action(tx.objectStore('avatars'));
+    tx.oncomplete = () => resolve(req.result);
+    tx.onerror = tx.onabort = () => reject(tx.error);
+  });
+}
 
-    // === IndexedDB untuk Penyimpanan Video & Gambar Besar ===
-    const DB_NAME = 'HikariAvatarDB';
-    const STORE_NAME = 'avatars';
-    let dbInstance = null;
-    let currentObjectUrl = null;
+/* ===== TAMPILAN AVATAR ===== */
+const mediaCache = {}; // Avatar yang sudah dimuat
+let currentExpr = null; // Ekspresi yang sedang tampil
 
-    function openDB() {
-      return new Promise((resolve, reject) => {
-        if (dbInstance) return resolve(dbInstance);
-        const req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = (e) => {
-          const db = e.target.result;
-          if (!db.objectStoreNames.contains(STORE_NAME)) {
-            db.createObjectStore(STORE_NAME);
-          }
-        };
-        req.onsuccess = (e) => {
-          dbInstance = e.target.result;
-          resolve(dbInstance);
-        };
-        req.onerror = (e) => reject(e.target.error);
+// Memuat satu ekspresi dari database
+async function loadMedia(expr) {
+  const record = await dbRun('readonly', (s) => s.get(expr));
+  if (mediaCache[expr]) URL.revokeObjectURL(mediaCache[expr].url); // Bebaskan memori lama
+  mediaCache[expr] = record ? {
+    url: URL.createObjectURL(record.blob),
+    isVideo: record.type.startsWith('video/')
+  } : null;
+  currentExpr = null; // Paksa tampilan diperbarui
+  $(`status-${expr}`).textContent = record ? '✓ Tersimpan' : '';
+}
+
+// Memuat semua ekspresi
+async function preloadMedia() {
+  for (const expr of EXPRESSIONS) await loadMedia(expr);
+}
+
+// Mengganti ekspresi; jika kosong pakai netral, lalu emoji
+function setAvatar(expr = 'neutral') {
+  if (expr === currentExpr) return;
+  currentExpr = expr;
+  const m = mediaCache[expr] || mediaCache.neutral;
+
+  avatarVideo.style.display = m?.isVideo ? 'block' : 'none';
+  avatarImg.style.display = m && !m.isVideo ? 'block' : 'none';
+  avatarEmoji.style.display = m ? 'none' : 'block';
+
+  if (m?.isVideo) {
+    if (avatarVideo.src !== m.url) avatarVideo.src = m.url;
+    avatarVideo.play().catch(() => {});
+  } else {
+    avatarVideo.pause();
+    if (m) avatarImg.src = m.url;
+    else avatarEmoji.textContent = EMOJI[expr];
+  }
+}
+
+// Efek memantul saat bicara
+function setSpeaking(active) {
+  avatarImg.classList.toggle('speaking', active);
+  avatarVideo.classList.toggle('speaking', active);
+}
+
+/* ===== SUARA (TTS) ===== */
+let currentAudio = null; // Audio dari server TTS
+let speechId = 0; // Penanda agar suara lama diabaikan
+
+// Menghentikan suara yang sedang jalan
+function stopSpeech() {
+  speechId++;
+  if (currentAudio) {
+    currentAudio.onended = currentAudio.onerror = null;
+    currentAudio.pause();
+    URL.revokeObjectURL(currentAudio.src);
+    currentAudio = null;
+  }
+  window.speechSynthesis?.cancel();
+  setSpeaking(false);
+}
+
+// Membacakan teks sambil menampilkan ekspresi
+async function speak(text, expr) {
+  stopSpeech();
+  const id = speechId;
+  const clean = text.replace(/[*_#`]|\p{Extended_Pictographic}/gu, ''); // Buang simbol & emoji
+
+  // Dijalankan saat suara mulai
+  const start = () => {
+    if (id !== speechId) return;
+    const hasTalking = Boolean(mediaCache.talking);
+    setAvatar(hasTalking ? 'talking' : expr);
+    setSpeaking(!hasTalking);
+  };
+  // Dijalankan saat suara selesai
+  const end = () => {
+    if (id !== speechId) return;
+    setSpeaking(false);
+    setAvatar('neutral');
+  };
+
+  // Pilihan 1: server TTS
+  const ttsUrl = getSetting('tts-url');
+  if (ttsUrl) {
+    try {
+      const res = await fetch(ttsUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: clean }), // UBAH: sesuaikan format server TTS
+        signal: AbortSignal.timeout(20000) // UBAH: batas tunggu (milidetik)
       });
+      if (!res.ok) throw new Error('TTS gagal');
+      const blob = await res.blob();
+      if (id !== speechId) return;
+      currentAudio = new Audio(URL.createObjectURL(blob));
+      await currentAudio.play();
+      currentAudio.onended = currentAudio.onerror = end;
+      start();
+      return;
+    } catch {
+      currentAudio = null; // Gagal: pakai suara HP
     }
+  }
 
-    async function saveMediaToDB(expr, blob) {
-      const db = await openDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).put({ blob, type: blob.type }, expr);
-        tx.oncomplete = () => resolve();
-        tx.onerror = (e) => reject(e.target.error);
-      });
-    }
+  // Pilihan 2: suara bawaan HP
+  if (id !== speechId) return;
+  start();
+  if ('speechSynthesis' in window) {
+    const u = new SpeechSynthesisUtterance(clean);
+    u.lang = 'id-ID';
+    u.rate = 1.05; // UBAH: kecepatan bicara (1 = normal)
+    u.onend = u.onerror = end;
+    window.speechSynthesis.speak(u);
+  } else {
+    setTimeout(end, 4000);
+  }
+}
 
-    async function getMediaFromDB(expr) {
-      const db = await openDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readonly');
-        const req = tx.objectStore(STORE_NAME).get(expr);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = (e) => reject(e.target.error);
-      });
-    }
+/* ===== KONEKSI AI ===== */
+let busy = false; // Cegah kirim dobel
+const chatHistory = []; // Ingatan obrolan (hilang jika aplikasi ditutup)
 
-    async function clearAllMediaFromDB() {
-      const db = await openDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).clear();
-        tx.oncomplete = () => resolve();
-        tx.onerror = (e) => reject(e.target.error);
-      });
-    }
+// Mengirim pesan ke Gemini atau API kompatibel OpenAI
+async function askAI(messages) {
+  const apiUrl = getSetting('api-url');
+  const apiKey = getSetting('api-key');
+  const model = getSetting('model-name');
+  const system = `${getSetting('system-prompt')}\n\nWAJIB awali setiap balasan dengan satu tag emosi: [NETRAL], [SENANG], [SEDIH], [CEMBERUT], [MENGGODA], atau [BERPIKIR].`;
 
-    // Update status centang di pengaturan
-    async function updateUploadStatus() {
-      for (const expr of EXPRESSIONS) {
-        const badge = document.getElementById(`status-${expr}`);
-        if (!badge) continue;
-        const record = await getMediaFromDB(expr);
-        if (record) {
-          const isVideo = record.type && record.type.startsWith('video/');
-          badge.textContent = isVideo ? '✓ Video tersimpan' : '✓ Gambar tersimpan';
-        } else {
-          badge.textContent = '';
-        }
-      }
-    }
+  const url = apiUrl || `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  const headers = { 'Content-Type': 'application/json' };
+  if (apiUrl) headers.Authorization = `Bearer ${apiKey}`;
+  else headers['x-goog-api-key'] = apiKey;
 
-    // Tampilkan Ekspresi (Video 4 Detik Auto-Loop / Gambar)
-    async function setAvatarExpression(expr = 'neutral') {
-      let record = await getMediaFromDB(expr);
-      if (!record && expr !== 'neutral') {
-        record = await getMediaFromDB('neutral');
-      }
-
-      if (currentObjectUrl) {
-        URL.revokeObjectURL(currentObjectUrl);
-        currentObjectUrl = null;
-      }
-
-      if (record && record.blob) {
-        currentObjectUrl = URL.createObjectURL(record.blob);
-        const isVideo = record.type && record.type.startsWith('video/');
-
-        if (isVideo) {
-          avatarImg.style.display = 'none';
-          avatarEmoji.style.display = 'none';
-          avatarVideo.src = currentObjectUrl;
-          avatarVideo.style.display = 'block';
-          avatarVideo.play().catch(() => {});
-        } else {
-          avatarVideo.pause();
-          avatarVideo.style.display = 'none';
-          avatarEmoji.style.display = 'none';
-          avatarImg.src = currentObjectUrl;
-          avatarImg.style.display = 'block';
-        }
-      } else {
-        avatarVideo.pause();
-        avatarVideo.style.display = 'none';
-        avatarImg.style.display = 'none';
-        avatarEmoji.textContent = EMOJI_FALLBACK[expr] || '😊';
-        avatarEmoji.style.display = 'block';
-      }
-    }
-
-    // Muat Pengaturan Tersimpan
-    async function loadSettings() {
-      apiUrlInput.value = localStorage.getItem(KEY_API_URL) || '';
-      apiKeyInput.value = localStorage.getItem(KEY_API) || '';
-      modelNameInput.value = localStorage.getItem(KEY_MODEL) || 'gemini-3.8-flash';
-      ttsUrlInput.value = localStorage.getItem(KEY_TTS) || '';
-      systemPromptInput.value =
-        localStorage.getItem(KEY_PROMPT) ||
-        'Kamu adalah Hikari, asisten AI yang ceria, ramah, dan berbicara santai dalam bahasa Indonesia.';
-      await updateUploadStatus();
-      await setAvatarExpression('neutral');
-    }
-
-    loadSettings();
-
-    // Event Upload Video/Gambar untuk tiap ekspresi
-    EXPRESSIONS.forEach((expr) => {
-      const input = document.getElementById(`upload-${expr}`);
-      if (!input) return;
-
-      input.addEventListener('change', async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-
-        try {
-          await saveMediaToDB(expr, file);
-          await updateUploadStatus();
-          await setAvatarExpression(expr);
-        } catch (err) {
-          alert('Gagal menyimpan media ke memori aplikasi: ' + err.message);
-        }
-      });
-    });
-
-    // Hapus Semua Avatar
-    resetAvatarBtn.addEventListener('click', async () => {
-      await clearAllMediaFromDB();
-      EXPRESSIONS.forEach((expr) => {
-        const input = document.getElementById(`upload-${expr}`);
-        if (input) input.value = '';
-      });
-      await updateUploadStatus();
-      await setAvatarExpression('neutral');
-    });
-
-    // Modal Pengaturan
-    openSettingsBtn.addEventListener('click', async () => {
-      await updateUploadStatus();
-      settingsModal.classList.add('active');
-    });
-    closeSettingsBtn.addEventListener('click', () => settingsModal.classList.remove('active'));
-    saveSettingsBtn.addEventListener('click', () => {
-      localStorage.setItem(KEY_API_URL, apiUrlInput.value.trim());
-      localStorage.setItem(KEY_API, apiKeyInput.value.trim());
-      localStorage.setItem(KEY_MODEL, modelNameInput.value.trim() || 'gemini-3.8-flash');
-      localStorage.setItem(KEY_TTS, ttsUrlInput.value.trim());
-      localStorage.setItem(KEY_PROMPT, systemPromptInput.value.trim());
-      settingsModal.classList.remove('active');
-    });
-
-    // Efek Berbicara pada Avatar
-    function setSpeaking(active) {
-      if (active) {
-        avatarImg.classList.add('speaking');
-        avatarVideo.classList.add('speaking');
-      } else {
-        avatarImg.classList.remove('speaking');
-        avatarVideo.classList.remove('speaking');
-      }
-    }
-
-    // Text-to-Speech (TTS Server / Bawaan HP)
-    async function speak(text) {
-      const ttsUrl = localStorage.getItem(KEY_TTS);
-      if (ttsUrl) {
-        try {
-          setSpeaking(true);
-          const res = await fetch(ttsUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text })
-          });
-          if (!res.ok) throw new Error('TTS gagal');
-          const blob = await res.blob();
-          const audio = new Audio(URL.createObjectURL(blob));
-          audio.onended = () => setSpeaking(false);
-          audio.onerror = () => setSpeaking(false);
-          await audio.play();
-          return;
-        } catch {
-          setSpeaking(false);
-        }
-      }
-
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'id-ID';
-        utter.rate = 1.05;
-        utter.onstart = () => setSpeaking(true);
-        utter.onend = () => setSpeaking(false);
-        utter.onerror = () => setSpeaking(false);
-        window.speechSynthesis.speak(utter);
-      }
-    }
-
-    // Kirim Pesan ke Gemini atau API OpenAI-compatible
-    async function sendMessage() {
-      const text = userInput.value.trim();
-      if (!text) return;
-
-      const apiUrl = localStorage.getItem(KEY_API_URL);
-      const apiKey = localStorage.getItem(KEY_API);
-      const model = localStorage.getItem(KEY_MODEL) || 'gemini-3.8-flash';
-      const systemPrompt = localStorage.getItem(KEY_PROMPT) || '';
-
-      if (!apiKey) {
-        replyBox.textContent = '⚠️ Silakan masukkan API Key dulu di menu ⚙️ Pengaturan.';
-        settingsModal.classList.add('active');
-        return;
-      }
-
-      userInput.value = '';
-      btnSend.disabled = true;
-      replyBox.textContent = 'Hikari sedang berpikir...';
-      await setAvatarExpression('thinking');
-
-      const emotionInstruction = `${systemPrompt}\n\nWAJIB awali setiap balasan dengan salah satu tag emosi ini sesuai suasana jawabanmu: [NETRAL], [SENANG], [SEDIH], [CEMBERUT], [MENGGODA], atau [BERPIKIR]. Gunakan [CEMBERUT] saat cemberut manja atau sedikit ngambek. Contoh: "[CEMBERUT] Ih, kok baru nyapa sekarang sih..."`;
-
-      try {
-        let rawReply = '';
-
-        if (apiUrl) {
-          // Format OpenAI-compatible (OpenRouter, Groq, OpenAI, DeepSeek, dll.)
-          const response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${apiKey}`
-            },
-            body: JSON.stringify({
-              model,
-              messages: [
-                { role: 'system', content: emotionInstruction },
-                { role: 'user', content: text }
-              ]
-            })
-          });
-
-          if (!response.ok) throw new Error(`Error API LLM (${response.status})`);
-          const data = await response.json();
-          rawReply = data?.choices?.[0]?.message?.content || '[NETRAL] Maaf, Hikari belum bisa menjawab itu.';
-        } else {
-          // Format bawaan Google Gemini
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-          const response = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: emotionInstruction }] },
-              contents: [{ role: 'user', parts: [{ text }] }]
-            })
-          });
-
-          if (!response.ok) throw new Error(`Error API LLM (${response.status})`);
-          const data = await response.json();
-          rawReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[NETRAL] Maaf, Hikari belum bisa menjawab itu.';
-        }
-
-        // Deteksi tag emosi
-        let detectedExpr = 'neutral';
-        const match = rawReply.match(/^\[(NETRAL|SENANG|SEDIH|CEMBERUT|MENGGODA|BERPIKIR)\]/i);
-        if (match) {
-          const tag = match[1].toUpperCase();
-          if (tag === 'SENANG') detectedExpr = 'happy';
-          else if (tag === 'SEDIH') detectedExpr = 'sad';
-          else if (tag === 'CEMBERUT') detectedExpr = 'pouty';
-          else if (tag === 'MENGGODA') detectedExpr = 'flirty';
-          else if (tag === 'BERPIKIR') detectedExpr = 'thinking';
-          else detectedExpr = 'neutral';
-        }
-
-        const cleanReply = rawReply.replace(/^\[(NETRAL|SENANG|SEDIH|CEMBERUT|MENGGODA|BERPIKIR)\]\s*/i, '');
-
-        await setAvatarExpression(detectedExpr);
-        replyBox.textContent = cleanReply;
-        speak(cleanReply);
-      } catch (err) {
-        await setAvatarExpression('sad');
-        replyBox.textContent = `⚠️ ${err.message}`;
-      } finally {
-        btnSend.disabled = false;
-      }
-    }
-
-    btnSend.addEventListener('click', sendMessage);
-    userInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') sendMessage();
-    });
-
-    // Input Suara (Mikrofon)
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      const recognition = new SpeechRecognition();
-      recognition.lang = 'id-ID';
-      recognition.interimResults = false;
-
-      btnMic.addEventListener('click', () => {
-        btnMic.classList.add('listening');
-        recognition.start();
-      });
-
-      recognition.onresult = (e) => {
-        userInput.value = e.results[0][0].transcript;
-        btnMic.classList.remove('listening');
-        sendMessage();
+  // Format data berbeda untuk OpenAI dan Gemini
+  const body = apiUrl
+    ? { model, messages: [{ role: 'system', content: system }, ...messages] }
+    : {
+        systemInstruction: { parts: [{ text: system }] },
+        contents: messages.map((m) => ({
+          role: m.role === 'assistant' ? 'model' : 'user',
+          parts: [{ text: m.content }]
+        }))
       };
 
-      recognition.onerror = () => btnMic.classList.remove('listening');
-      recognition.onend = () => btnMic.classList.remove('listening');
-    } else {
-      btnMic.style.display = 'none';
+  const res = await fetch(url, {
+    method: 'POST', headers, body: JSON.stringify(body),
+    signal: AbortSignal.timeout(30000) // UBAH: batas tunggu AI
+  });
+  if (!res.ok) throw new Error(`Error API LLM (${res.status})`);
+  const data = await res.json();
+  const raw = apiUrl
+    ? data?.choices?.[0]?.message?.content
+    : data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('');
+  if (!raw?.trim()) throw new Error('Balasan AI kosong');
+  return raw.trim();
+}
+
+// Alur utama: kirim -> tunggu -> tampilkan -> bicara
+async function sendMessage() {
+  const text = userInput.value.trim();
+  if (!text || busy) return;
+
+  if (!getSetting('api-key')) {
+    replyBox.textContent = '⚠️ Masukkan API Key dulu di ⚙️ Pengaturan.';
+    modal.classList.add('active');
+    return;
+  }
+
+  busy = true;
+  btnSend.disabled = true;
+  userInput.value = '';
+  stopSpeech();
+  setAvatar('neutral');
+  replyBox.textContent = 'Hikari sedang berpikir...';
+  const timer = setTimeout(() => setAvatar('thinking'), 2000); // UBAH: jeda sebelum klip berpikir
+
+  try {
+    const raw = await askAI([...chatHistory, { role: 'user', content: text }]);
+    const tag = raw.match(new RegExp(TAG_PATTERN, 'i'));
+    const expr = tag ? TAGS[tag[1].toUpperCase()] : 'neutral';
+    const reply = raw.replace(new RegExp(TAG_PATTERN, 'gi'), ''); // Sembunyikan tag
+
+    chatHistory.push({ role: 'user', content: text }, { role: 'assistant', content: raw });
+    chatHistory.splice(0, Math.max(0, chatHistory.length - 10)); // UBAH: jumlah pesan diingat (genap)
+
+    clearTimeout(timer);
+    replyBox.textContent = reply;
+    speak(reply, expr);
+  } catch (err) {
+    clearTimeout(timer);
+    setAvatar('sad');
+    replyBox.textContent = `⚠️ ${err.message}`;
+    userInput.value = text; // Kembalikan pesan agar bisa dikirim ulang
+  } finally {
+    busy = false;
+    btnSend.disabled = false;
+  }
+}
+
+btnSend.addEventListener('click', sendMessage);
+userInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendMessage(); });
+
+/* ===== MIKROFON ===== */
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (Recognition) {
+  const recognition = new Recognition();
+  recognition.lang = 'id-ID'; // UBAH: bahasa input suara
+  recognition.interimResults = false;
+  btnMic.addEventListener('click', () => {
+    if (busy) return;
+    stopSpeech(); // Agar suara TTS tidak ikut terekam
+    setAvatar('neutral');
+    try {
+      recognition.start();
+      btnMic.classList.add('listening');
+    } catch {}
+  });
+  recognition.onresult = (e) => {
+    userInput.value = e.results[0][0].transcript;
+    sendMessage(); // Langsung kirim
+  };
+  recognition.onerror = recognition.onend = () => btnMic.classList.remove('listening');
+} else {
+  btnMic.style.display = 'none'; // Sembunyikan jika tidak didukung
+}
+
+/* ===== MENU PENGATURAN ===== */
+// Membuat kolom unggah otomatis untuk tiap ekspresi
+EXPRESSIONS.forEach((expr) => {
+  $('upload-list').insertAdjacentHTML('beforeend', `
+    <div class="field" style="margin-bottom:8px">
+      <label for="upload-${expr}">${LABELS[expr]} <span class="badge-ok" id="status-${expr}"></span></label>
+      <input type="file" id="upload-${expr}" accept="video/*,image/*">
+    </div>`);
+  $(`upload-${expr}`).addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      await dbRun('readwrite', (s) => s.put({ blob: file, type: file.type }, expr));
+      await loadMedia(expr);
+      setAvatar(expr); // Pratinjau
+    } catch (err) {
+      alert('Gagal menyimpan media: ' + err?.message);
     }
-  </script>
+    e.target.value = '';
+  });
+});
+
+// Hapus semua avatar
+$('reset-avatar').addEventListener('click', async () => {
+  if (!confirm('Hapus semua avatar?')) return;
+  await dbRun('readwrite', (s) => s.clear());
+  await preloadMedia();
+  setAvatar('neutral');
+});
+
+// Buka, tutup, simpan
+$('open-settings').addEventListener('click', () => {
+  Object.keys(SETTINGS).forEach((id) => { $(id).value = getSetting(id); });
+  modal.classList.add('active');
+});
+
+function closeSettings() {
+  modal.classList.remove('active');
+  setAvatar('neutral');
+}
+$('close-settings').addEventListener('click', closeSettings);
+$('save-settings').addEventListener('click', () => {
+  Object.entries(SETTINGS).forEach(([id, [key]]) => localStorage.setItem(key, $(id).value.trim()));
+  chatHistory.length = 0; // Reset ingatan obrolan
+  closeSettings();
+});
+
+/* ===== SAAT APLIKASI DIBUKA ===== */
+Object.keys(SETTINGS).forEach((id) => { $(id).value = getSetting(id); });
+preloadMedia().catch(console.error).finally(() => setAvatar('neutral'));
+</script>
 </body>
 </html>
