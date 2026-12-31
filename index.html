@@ -345,7 +345,7 @@ async function askAI(messages) {
   const apiUrl = getSetting('api-url');
   const apiKey = getSetting('api-key');
   const model = getSetting('model-name');
-  const system = `${getSetting('system-prompt')}\n\nWAJIB awali setiap balasan dengan satu tag emosi: [NETRAL], [SENANG], [SEDIH], [CEMBERUT], [MENGGODA], atau [BERPIKIR].`;
+  const system = `${getSetting('system-prompt')}\n\nWAJIB awali setiap balasan dengan satu tag emosi sesuai suasana: [NETRAL] untuk informasi biasa, [SENANG] untuk kabar gembira, [SEDIH] untuk minta maaf atau berempati, [CEMBERUT] saat ngambek, [MENGGODA] saat bercanda jahil, dipuji, atau menggoda ringan, [BERPIKIR] saat menimbang sesuatu.`;
 
   const url = apiUrl || `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   const headers = { 'Content-Type': 'application/json' };
