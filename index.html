@@ -131,7 +131,10 @@ body{position:fixed;top:0;left:0;width:100%}
     </div>
   </div>
 </div>
-
+<script>
+window.onerror = (msg, src, line) => alert(`Error baris ${line}: ${msg}`);
+window.onunhandledrejection = (e) => alert('Error: ' + (e.reason?.message || e.reason));
+</script>
 <script>
 /* ===== ELEMEN HALAMAN ===== */
 const $ = (id) => document.getElementById(id); // Singkatan ambil elemen
