@@ -250,14 +250,14 @@ function setAvatar(expr = 'neutral') {
 
   const next = videos[1 - active];
   next.src = m.url;
-  next.play().then(() => {
+  return next.play().then(() => { // BARU: return agar bisa ditunggu
     if (id !== switchId) return;
     next.classList.add('show');
     old.classList.remove('show');
     active = 1 - active;
     setTimeout(() => { if (id === switchId) old.pause(); }, 300); // Samakan dengan CSS
   }).catch(() => {
-    // FIX: video gagal diputar, tampilkan emoji agar layar tidak kosong
+    // Video gagal diputar: tampilkan emoji agar layar tidak kosong
     if (id !== switchId) return;
     videos.forEach((v) => { v.classList.remove('show'); v.pause(); });
     avatarEmoji.textContent = EMOJI[expr] || '😊';
@@ -330,8 +330,22 @@ function fetchAudio(text) {
   }).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
 }
 
+// BARU: putar animasi ekspresi sampai tamat sebelum bicara
+async function playIntro(expr, id) {
+  // Hanya jika klip ekspresi DAN klip bicaranya ada
+  if (!mediaCache[expr] || !mediaCache[`${expr}_talk`]) return;
+  setSpeaking(false);
+  await setAvatar(expr);
+  if (id !== speechId) return;
+  if (mediaCache[expr].isVideo) await waitClip();
+  else await new Promise((r) => setTimeout(r, 1500)); // UBAH: lama tampil gambar
+}
+
 // Bacakan satu potongan sampai selesai
 async function playSegment({ expr, text }, blob, id) {
+  await playIntro(expr, id); // BARU
+  if (id !== speechId) return; // BARU
+
   if (blob) {
     try {
       if (currentAudio) URL.revokeObjectURL(currentAudio.src);
@@ -394,12 +408,12 @@ async function askAI(messages) {
   // UBAH: aturan kapan tiap ekspresi dipakai
   const system = `${getSetting('system-prompt')}\n\nWAJIB beri tag emosi di awal balasan, dan tag baru setiap suasana berubah di tengah balasan. Tag: [NETRAL] informasi biasa, [SENANG] kabar gembira, [SEDIH] minta maaf atau berempati, [CEMBERUT] ngambek manja, [MENGGODA] bercanda jahil atau dipuji, [BERPIKIR] menimbang sesuatu. Maksimal 3 tag per balasan.`;
 
-  // FIX: Base URL otomatis dilengkapi /chat/completions
+  // Base URL otomatis dilengkapi /chat/completions
   const url = apiUrl
     ? apiUrl.replace(/\/+$/, '').replace(/\/chat\/completions$/, '') + '/chat/completions'
     : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   const headers = { 'Content-Type': 'application/json' };
-  // FIX: server tanpa API key tidak dikirimi header Authorization
+  // Server tanpa API key tidak dikirimi header Authorization
   if (!apiUrl) headers['x-goog-api-key'] = apiKey;
   else if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
 
@@ -430,7 +444,7 @@ async function sendMessage() {
   const text = userInput.value.trim();
   if (!text || busy) return;
 
-  // FIX: API key hanya wajib untuk Gemini
+  // API key hanya wajib untuk Gemini
   if (!getSetting('api-url') && !getSetting('api-key')) {
     replyBox.textContent = '⚠️ Masukkan API Key dulu di ⚙️ Pengaturan.';
     modal.classList.add('active');
@@ -458,7 +472,7 @@ async function sendMessage() {
     setAvatar('sad');
     replyBox.textContent = `⚠️ ${err.message}`;
     userInput.value = text;
-    // FIX: kembali netral setelah error
+    // Kembali netral setelah error
     setTimeout(() => { if (currentExpr === 'sad' && !busy) setAvatar('neutral'); }, 4000);
   } finally {
     busy = false;
@@ -491,7 +505,7 @@ if (Recognition) {
     userInput.value = e.results[0][0].transcript;
     sendMessage();
   };
-  // FIX: tampilkan pesan jika mikrofon gagal
+  // Tampilkan pesan jika mikrofon gagal
   recognition.onerror = (e) => {
     btnMic.classList.remove('listening');
     if (e.error !== 'aborted') replyBox.textContent = `⚠️ Mikrofon: ${e.error}`;
@@ -591,7 +605,7 @@ async function playIdleThinking() {
   setAvatar('thinking');
   await new Promise((r) => setTimeout(r, 500)); // Tunggu video tampil
   await waitClip();
-  // FIX: gambar diam ditahan 3 detik agar tidak sekadar berkedip
+  // Gambar diam ditahan 3 detik agar tidak sekadar berkedip
   if (!mediaCache.thinking?.isVideo) await new Promise((r) => setTimeout(r, 3000));
   if (idleThinking && currentExpr === 'thinking') {
     setAvatar('neutral');
