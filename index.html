@@ -256,12 +256,6 @@ function setSpeaking(on) {
   document.querySelector('.avatar-container').classList.toggle('speaking', on);
 }
 
-// Efek memantul saat bicara
-function setSpeaking(active) {
-  avatarImg.classList.toggle('speaking', active);
-  avatarVideo.classList.toggle('speaking', active);
-}
-
 /* ===== SUARA (TTS) ===== */
 let currentAudio = null; // Audio dari server TTS
 let speechId = 0; // Penanda agar suara lama diabaikan
