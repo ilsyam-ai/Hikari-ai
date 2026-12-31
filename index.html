@@ -56,6 +56,11 @@ body{position:fixed;top:0;left:0;width:100%;height:100dvh;display:flex;flex-dire
 .modal-actions button{flex:1;padding:11px;border-radius:12px;color:#fff;font-weight:600;background:transparent;border:1px solid rgba(255,255,255,.2)}
 .modal-actions .primary{background:#2563eb;border:none}
 .btn-danger{align-self:flex-start;padding:8px 12px;border-radius:8px;font-size:12px;color:#fca5a5;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.5)}
+
+/* ===== MENU LIPAT KLIP BICARA ===== */
+.group{border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:10px 12px;flex-shrink:0}
+.group summary{font-size:13px;font-weight:700;color:#60a5fa;cursor:pointer}
+.group .field{margin-top:10px}
 </style>
 </head>
 <body>
@@ -91,6 +96,10 @@ body{position:fixed;top:0;left:0;width:100%;height:100dvh;display:flex;flex-dire
     <div class="section-title">Avatar (Video / Gambar)</div>
     <span class="hint">Disarankan WebM transparan. Slot kosong otomatis memakai cadangan.</span>
     <div id="upload-list"></div>
+    <details class="group">
+      <summary>🗣️ Klip Bicara (opsional)</summary>
+      <div id="upload-talk"></div>
+    </details>
     <button type="button" class="btn-danger" id="reset-avatar">Hapus Semua Avatar</button>
 
     <div class="section-title">Koneksi AI & Suara</div>
