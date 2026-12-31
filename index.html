@@ -277,10 +277,9 @@ function stopSpeech() {
 async function speak(text, expr) {
   stopSpeech();
   const id = speechId;
-  const clean = text.replace(/[*_#`]|\p{Extended_Pictographic}/gu, ''); // Buang simbol & emoji
+  const clean = text.replace(/[*_#`]|\p{Extended_Pictographic}/gu, '');
 
-  // Dijalankan saat suara mulai
-  // Emosi tampil dulu, lalu pindah ke klip bicara
+  // Saat suara mulai: emosi dulu, lalu klip bicara
   const start = () => {
     if (id !== speechId) return;
     const hasTalking = Boolean(mediaCache.talking);
@@ -298,13 +297,14 @@ async function speak(text, expr) {
       setAvatar('talking');
     }
   };
-      // Dijalankan saat suara selesai
+
+  // Saat suara selesai
   const end = () => {
     if (id !== speechId) return;
     setSpeaking(false);
     setAvatar('neutral');
   };
-  
+
   // Pilihan 1: server TTS
   const ttsUrl = getSetting('tts-url');
   if (ttsUrl) {
@@ -312,8 +312,8 @@ async function speak(text, expr) {
       const res = await fetch(ttsUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: clean }), // UBAH: sesuaikan format server TTS
-        signal: AbortSignal.timeout(20000) // UBAH: batas tunggu (milidetik)
+        body: JSON.stringify({ text: clean }),
+        signal: AbortSignal.timeout(20000)
       });
       if (!res.ok) throw new Error('TTS gagal');
       const blob = await res.blob();
@@ -324,7 +324,7 @@ async function speak(text, expr) {
       start();
       return;
     } catch {
-      currentAudio = null; // Gagal: pakai suara HP
+      currentAudio = null;
     }
   }
 
@@ -334,7 +334,7 @@ async function speak(text, expr) {
   if ('speechSynthesis' in window) {
     const u = new SpeechSynthesisUtterance(clean);
     u.lang = 'id-ID';
-    u.rate = 1.05; // UBAH: kecepatan bicara (1 = normal)
+    u.rate = 1.05;
     u.onend = u.onerror = end;
     window.speechSynthesis.speak(u);
   } else {
