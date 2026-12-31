@@ -31,7 +31,7 @@ body{position:fixed;top:0;left:0;width:100%;height:100dvh;display:flex;flex-dire
 @keyframes bounceSpeak{from{transform:none}to{transform:translateY(-6px) scale(1.015)}}
 
 /* ===== BALON CHAT ===== */
-/* UBAH: angka .3 = tinggi maksimal balon */
+/* UBAH: angka .15 = tinggi balon */
 .reply-box{position:relative;z-index:2;flex-shrink:0;width:100%;max-width:480px;height:calc(var(--av-h) * .15);overflow-y:auto;padding:6px 10px;border-radius:16px;font-size:12.5px;line-height:1.35;text-align:center;white-space:pre-wrap;background:rgba(15,23,42,.88);border:1px solid rgba(148,163,184,.25)}
 
 /* ===== INPUT ===== */
@@ -256,7 +256,13 @@ function setAvatar(expr = 'neutral') {
     old.classList.remove('show');
     active = 1 - active;
     setTimeout(() => { if (id === switchId) old.pause(); }, 300); // Samakan dengan CSS
-  }).catch(() => {});
+  }).catch(() => {
+    // FIX: video gagal diputar, tampilkan emoji agar layar tidak kosong
+    if (id !== switchId) return;
+    videos.forEach((v) => { v.classList.remove('show'); v.pause(); });
+    avatarEmoji.textContent = EMOJI[expr] || '😊';
+    avatarEmoji.style.display = 'block';
+  });
 }
 
 function setSpeaking(on) {
@@ -388,10 +394,14 @@ async function askAI(messages) {
   // UBAH: aturan kapan tiap ekspresi dipakai
   const system = `${getSetting('system-prompt')}\n\nWAJIB beri tag emosi di awal balasan, dan tag baru setiap suasana berubah di tengah balasan. Tag: [NETRAL] informasi biasa, [SENANG] kabar gembira, [SEDIH] minta maaf atau berempati, [CEMBERUT] ngambek manja, [MENGGODA] bercanda jahil atau dipuji, [BERPIKIR] menimbang sesuatu. Maksimal 3 tag per balasan.`;
 
-  const url = apiUrl || `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  // FIX: Base URL otomatis dilengkapi /chat/completions
+  const url = apiUrl
+    ? apiUrl.replace(/\/+$/, '').replace(/\/chat\/completions$/, '') + '/chat/completions'
+    : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   const headers = { 'Content-Type': 'application/json' };
-  if (apiUrl) headers.Authorization = `Bearer ${apiKey}`;
-  else headers['x-goog-api-key'] = apiKey;
+  // FIX: server tanpa API key tidak dikirimi header Authorization
+  if (!apiUrl) headers['x-goog-api-key'] = apiKey;
+  else if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
 
   const body = apiUrl
     ? { model, messages: [{ role: 'system', content: system }, ...messages] }
@@ -420,7 +430,8 @@ async function sendMessage() {
   const text = userInput.value.trim();
   if (!text || busy) return;
 
-  if (!getSetting('api-key')) {
+  // FIX: API key hanya wajib untuk Gemini
+  if (!getSetting('api-url') && !getSetting('api-key')) {
     replyBox.textContent = '⚠️ Masukkan API Key dulu di ⚙️ Pengaturan.';
     modal.classList.add('active');
     return;
@@ -447,6 +458,8 @@ async function sendMessage() {
     setAvatar('sad');
     replyBox.textContent = `⚠️ ${err.message}`;
     userInput.value = text;
+    // FIX: kembali netral setelah error
+    setTimeout(() => { if (currentExpr === 'sad' && !busy) setAvatar('neutral'); }, 4000);
   } finally {
     busy = false;
     btnSend.disabled = false;
@@ -478,7 +491,12 @@ if (Recognition) {
     userInput.value = e.results[0][0].transcript;
     sendMessage();
   };
-  recognition.onerror = recognition.onend = () => btnMic.classList.remove('listening');
+  // FIX: tampilkan pesan jika mikrofon gagal
+  recognition.onerror = (e) => {
+    btnMic.classList.remove('listening');
+    if (e.error !== 'aborted') replyBox.textContent = `⚠️ Mikrofon: ${e.error}`;
+  };
+  recognition.onend = () => btnMic.classList.remove('listening');
 } else {
   btnMic.style.display = 'none';
 }
@@ -487,7 +505,7 @@ if (Recognition) {
    9. MENU PENGATURAN
    ========================================================= */
 EXPRESSIONS.forEach((expr) => {
-    $(expr.includes('talk') ? 'upload-talk' : 'upload-list').insertAdjacentHTML('beforeend', `
+  $(expr.includes('talk') ? 'upload-talk' : 'upload-list').insertAdjacentHTML('beforeend', `
     <div class="field" style="margin-bottom:8px">
       <label for="upload-${expr}">${LABELS[expr]} <span class="badge-ok" id="status-${expr}"></span></label>
       <input type="file" id="upload-${expr}" accept="video/*,image/*">
@@ -551,7 +569,7 @@ screen.orientation?.addEventListener('change', () => {
   document.body.style.height = '';
   setTimeout(lockAvatar, 500);
 });
-  
+
 /* ===== DIAM LAMA: TAMPILKAN EKSPRESI BERPIKIR ===== */
 const IDLE_LIMIT = 30000; // UBAH: 60000 = 1 menit
 let lastActivity = Date.now();
@@ -573,10 +591,12 @@ async function playIdleThinking() {
   setAvatar('thinking');
   await new Promise((r) => setTimeout(r, 500)); // Tunggu video tampil
   await waitClip();
+  // FIX: gambar diam ditahan 3 detik agar tidak sekadar berkedip
+  if (!mediaCache.thinking?.isVideo) await new Promise((r) => setTimeout(r, 3000));
   if (idleThinking && currentExpr === 'thinking') {
     setAvatar('neutral');
     idleThinking = false;
-    lastActivity = Date.now(); // Hitung 1 menit lagi
+    lastActivity = Date.now(); // Hitung mundur lagi
   }
 }
 
@@ -592,7 +612,6 @@ setInterval(() => {
   if (mediaCache.thinking && Date.now() - lastActivity >= IDLE_LIMIT) playIdleThinking();
 }, 1000);
 
-  
 /* =========================================================
    11. SAAT APLIKASI DIBUKA
    ========================================================= */
