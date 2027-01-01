@@ -169,7 +169,7 @@ const CONFIG = {
   MAKS_TOKEN_LOKAL: 200,     // panjang jawaban AI lokal
   BATAS_LOKAL: 180000,       // batas tunggu AI lewat Base URL (ms)
   BATAS_GEMINI: 30000,
-  KECEPATAN_SUARA: 1.05,
+  KECEPATAN_SUARA: 0.9,
   JEDA_BERPIKIR: 2000,
   DIAM_LAMA: 30000,
   TERMINAL: 'http://127.0.0.1:7681',
@@ -431,6 +431,7 @@ async function playSegment({ expr, text }, blob, id) {
     try {
       if (currentAudio) URL.revokeObjectURL(currentAudio.src);
       currentAudio = new Audio(URL.createObjectURL(blob));
+      currentAudio.playbackRate = CONFIG.KECEPATAN_SUARA;
       const finished = new Promise((resolve) => { currentAudio.onended = currentAudio.onerror = resolve; });
       await currentAudio.play();
       if (id !== speechId) return;
