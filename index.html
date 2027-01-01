@@ -604,9 +604,11 @@ async function askAI(messages) {
     ? await askOpenAI(apiUrl, apiKey, model, system, messages)
     : await askGemini(apiKey, model, system, messages);
 
-  if (!raw?.trim()) throw new Error('Balasan AI kosong');
-  // Rapikan tag yang lupa kurung siku
-  return raw.trim().replace(new RegExp(`^(${NAMA_TAG})\\b:?\\s*`), '[$1] ');
+    if (!raw?.trim()) throw new Error('Balasan AI kosong');
+  // Samakan (SENANG), **SENANG**, atau SENANG menjadi [SENANG]
+  return raw.trim()
+    .replace(new RegExp(`[\\[(*]+\\s*(${NAMA_TAG})\\s*[\\])*]+:?`, 'gi'), (_, tag) => `[${tag.toUpperCase()}]`)
+    .replace(new RegExp(`^(${NAMA_TAG})\\b:?\\s*`), '[$1] ');
 }
 
 function pesanError(err) {
