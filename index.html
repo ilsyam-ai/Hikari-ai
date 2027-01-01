@@ -395,7 +395,13 @@ function suaraPiper(text) {
     piperSiap ||= import('https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.4/+esm');
     const tts = await piperSiap;
     const voiceId = 'id_ID-news_tts-medium';
-    tts.PATH_MAP[voiceId] ||= `id/id_ID/news_tts/medium/${voiceId}.onnx`;
+    // arahkan unduhan ke gudang suara resmi Piper
+    tts.PATH_MAP[voiceId] = `../../../../rhasspy/piper-voices/resolve/main/id/id_ID/news_tts/medium/${voiceId}.onnx`;
+    // sekali saja: buang unduhan gagal yang tersimpan
+    if (!localStorage.getItem('hikari_piper_bersih')) {
+      await tts.flush();
+      localStorage.setItem('hikari_piper_bersih', '1');
+    }
     return tts.predict({ text, voiceId });
   });
   antreanPiper = hasil.catch(() => {});
