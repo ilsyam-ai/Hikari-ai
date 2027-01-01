@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="id">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tes Suara MMS</title>
+<textarea id="teks" rows="4" style="width:100%">Halo, aku Hikari. Senang bisa ngobrol sama kamu.</textarea>
+<button id="putar" style="padding:12px 20px">▶️ Putar</button>
+<p id="status"></p>
+<audio id="audio" controls style="width:100%"></audio>
+<script type="module">
+import { pipeline } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4/+esm';
+const $ = (id) => document.getElementById(id);
+let tts;
+$('putar').onclick = async () => {
+  $('putar').disabled = true;
+  try {
+    $('status').textContent = tts ? 'Membuat suara...' : 'Mengunduh model (±114 MB)...';
+    tts ||= await pipeline('text-to-speech', 'souba67/mms-tts-ind-ONNX', { dtype: 'fp32', device: 'wasm' });
+    const mulai = performance.now();
+    const hasil = await tts($('teks').value);
+    $('audio').src = URL.createObjectURL(hasil.toBlob());
+    $('status').textContent = `Selesai dalam ${((performance.now() - mulai) / 1000).toFixed(1)} detik`;
+    await $('audio').play();
+  } catch (e) {
+    $('status').textContent = 'Gagal: ' + e.message;
+  }
+  $('putar').disabled = false;
+};
+</script>
+</html>
