@@ -437,8 +437,8 @@ async function askAI(messages) {
   if (!apiUrl) headers['x-goog-api-key'] = apiKey;
   else if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
 
-  const body = apiUrl
-    ? { model, messages: [{ role: 'system', content: system }, ...messages] }
+    const body = apiUrl
+    ? { model, max_tokens: 100, reasoning_effort: 'none', messages: [{ role: 'system', content: system }, ...messages] }
     : {
         systemInstruction: { parts: [{ text: system }] },
         contents: messages.map((m) => ({
