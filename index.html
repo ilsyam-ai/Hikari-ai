@@ -398,8 +398,8 @@ function suaraEmily(text) {
     const tts = await emilySiap;
     const audio = await tts(`<id>${text}</id>`, {
       speaker_embeddings: `https://huggingface.co/${repo}/resolve/main/voices/F5.bin`,
-      num_inference_steps: 6,
-      speed: 1.0
+      num_inference_steps: 9,
+      speed: 0.95
     });
     return audio.toBlob();
   });
