@@ -398,7 +398,7 @@ function suaraEmily(text) {
       .then(({ pipeline }) => pipeline('text-to-speech', repo, { dtype: 'fp32', device: 'wasm' }));
     const tts = await emilySiap;
     const audio = await tts(`<id>${text}</id>`, {
-      speaker_embeddings: `https://huggingface.co/${repo}/resolve/main/voices/F5.bin`,
+      speaker_embeddings: `https://huggingface.co/${repo}/resolve/main/voices/F3.bin`,
       num_inference_steps: 6,
       speed: 1.0
     });
