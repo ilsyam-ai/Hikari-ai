@@ -591,12 +591,17 @@ $('save-settings').addEventListener('click', () => {
 /* =========================================================
    CATATAN SESI & BALAS
    ========================================================= */
-const notes = JSON.parse(sessionStorage.getItem('hikari_notes') || '[]');
+const notes = JSON.parse(localStorage.getItem('hikari_notes') || '[]');
 let replyTo = '';
 const cleanTags = (raw) => raw.replace(new RegExp(TAG_PATTERN, 'gi'), '');
-const storeNotes = () => sessionStorage.setItem('hikari_notes', JSON.stringify(notes));
+const storeNotes = () => localStorage.setItem('hikari_notes', JSON.stringify(notes));
 const closeNotes = () => $('notes-modal').classList.remove('active');
-
+// Pulihkan 5 tanya jawab terakhir agar AI tetap ingat
+chatHistory.push(...notes.slice(-5).flatMap(({ q, raw }) => [
+  { role: 'user', content: q },
+  { role: 'assistant', content: raw }
+]));
+  
 function noteButton(label, action) {
   const b = document.createElement('button');
   b.textContent = label;
