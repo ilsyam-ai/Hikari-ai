@@ -169,7 +169,7 @@ const CONFIG = {
   MAKS_TOKEN_LOKAL: 200,     // panjang jawaban AI lokal
   BATAS_LOKAL: 180000,       // batas tunggu AI lewat Base URL (ms)
   BATAS_GEMINI: 30000,
-  KECEPATAN_SUARA: 0.8,
+  KECEPATAN_SUARA: 0.85,
   JEDA_BERPIKIR: 2000,
   DIAM_LAMA: 30000,
   TERMINAL: 'http://127.0.0.1:7681',
@@ -193,7 +193,7 @@ const LABELS = {
 };
 const EMOJI = { neutral:'😊', thinking:'🤔', happy:'😁', sad:'😢', pouty:'🥺', flirty:'😏' };
 const TAGS = { NETRAL:'neutral', SENANG:'happy', SEDIH:'sad', CEMBERUT:'pouty', MENGGODA:'flirty', BERPIKIR:'thinking' };
-const ATURAN_TAG = 'WAJIB beri tag emosi dengan kurung siku di awal balasan. Tag: [NETRAL] informasi biasa, [SENANG] kabar gembira, [SEDIH] minta maaf atau berempati, [CEMBERUT] ngambek manja, [MENGGODA] bercanda jahil atau dipuji, [BERPIKIR] menimbang sesuatu. Maksimal 3 tag.';
+const ATURAN_TAG = 'WAJIB beri tag emosi dengan kurung siku di awal balasan. Tag: [NETRAL] informasi biasa, [SENANG] kabar gembira, [SEDIH] minta maaf atau berempati, [CEMBERUT] ngambek manja, [MENGGODA] bercanda jahil atau dipuji, [BERPIKIR] menimbang sesuatu. Maksimal 2 tag.';
 const EXPRESSIONS = Object.keys(LABELS);
 const NAMA_TAG = Object.keys(TAGS).join('|');
 const TAG_PATTERN = `\\[(${NAMA_TAG})\\]\\s*`;
