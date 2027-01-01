@@ -387,21 +387,37 @@ function showTalking(expr) {
   setSpeaking(clip !== talk && clip !== 'talking');
 }
 
+let piperSiap;
+let antreanPiper = Promise.resolve();
+
+function suaraPiper(text) {
+  const hasil = antreanPiper.then(async () => {
+    piperSiap ||= import('https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.4/+esm');
+    const tts = await piperSiap;
+    const voiceId = 'id_ID-news_tts-medium';
+    tts.PATH_MAP[voiceId] ||= `id/id_ID/news_tts/medium/${voiceId}.onnx`;
+    return tts.predict({ text, voiceId });
+  });
+  antreanPiper = hasil.catch(() => {});
+  return hasil;
+}
+
 async function fetchAudio(text) {
   const elevenKey = getSetting('eleven-key');
   const ttsUrl = getSetting('tts-url');
   if (!elevenKey && !ttsUrl) return null;
 
-  const url = elevenKey
-    ? `https://api.elevenlabs.io/v1/text-to-speech/${getSetting('eleven-voice')}`
-    : ttsUrl;
-  const headers = { 'Content-Type': 'application/json' };
-  if (elevenKey) headers['xi-api-key'] = elevenKey;
-  const body = elevenKey
-    ? { text, model_id: 'eleven_flash_v2_5', language_code: 'id' }
-    : { text };
-
   try {
+    if (!elevenKey && ttsUrl.toLowerCase() === 'piper') return await suaraPiper(text);
+
+    const url = elevenKey
+      ? `https://api.elevenlabs.io/v1/text-to-speech/${getSetting('eleven-voice')}`
+      : ttsUrl;
+    const headers = { 'Content-Type': 'application/json' };
+    if (elevenKey) headers['xi-api-key'] = elevenKey;
+    const body = elevenKey
+      ? { text, model_id: 'eleven_flash_v2_5', language_code: 'id' }
+      : { text };
     const res = await fetch(url, {
       method: 'POST', headers, body: JSON.stringify(body),
       signal: AbortSignal.timeout(20000)
@@ -409,6 +425,7 @@ async function fetchAudio(text) {
     if (res.ok) return await res.blob();
     if (CONFIG.DEBUG) alert(`TTS gagal (${res.status})`);
   } catch (err) {
+    piperSiap = undefined;
     if (CONFIG.DEBUG) alert('TTS gagal: ' + err.message);
   }
   return null; // cadangan: suara HP
