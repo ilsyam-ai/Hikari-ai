@@ -193,7 +193,7 @@ const LABELS = {
 };
 const EMOJI = { neutral:'😊', thinking:'🤔', happy:'😁', sad:'😢', pouty:'🥺', flirty:'😏' };
 const TAGS = { NETRAL:'neutral', SENANG:'happy', SEDIH:'sad', CEMBERUT:'pouty', MENGGODA:'flirty', BERPIKIR:'thinking' };
-const ATURAN_TAG = 'WAJIB beri tag emosi dengan kurung siku di awal balasan. Tag: [NETRAL] informasi biasa, [SENANG] kabar gembira, [SEDIH] minta maaf atau berempati, [CEMBERUT] ngambek manja, [MENGGODA] bercanda jahil atau dipuji, [BERPIKIR] menimbang sesuatu. Maksimal 2 tag.';
+const ATURAN_TAG = 'WAJIB beri tag emosi dengan kurung siku. ATURAN POSISI: Tag [NETRAL], [SENANG], [SEDIH], [CEMBERUT], dan [MENGGODA] WAJIB diletakkan di AKHIR kalimat atau akhir balasan. KHUSUS tag [BERPIKIR] boleh diletakkan di jeda kata atau tengah kalimat saat menimbang sesuatu. Maksimal 2 tag. Contoh: "Hmm, kalau dipikir-pikir... [BERPIKIR] kayaknya ide itu seru juga! [SENANG]"';
 const EXPRESSIONS = Object.keys(LABELS);
 const NAMA_TAG = Object.keys(TAGS).join('|');
 const TAG_PATTERN = `\\[(${NAMA_TAG})\\]\\s*`;
@@ -222,7 +222,7 @@ const TOOL_ACTIONS = {
     if (!(m > 0 && m <= 1440)) return 'Gagal: lama timer tidak jelas';
     setTimeout(() => {
       replyBox.textContent = `⏰ Timer ${m} menit selesai!`;
-      speak('[SENANG] Waktunya sudah habis!');
+      speak('Waktunya sudah habis! [SENANG]');
     }, m * 60000);
     return `Berhasil: timer ${m} menit dipasang`;
   }
@@ -368,11 +368,12 @@ function stopSpeech() {
 }
 
 function splitReply(raw) {
-  const parts = ['NETRAL', ...raw.split(new RegExp(TAG_PATTERN, 'i'))];
+  const parts = raw.split(new RegExp(TAG_PATTERN, 'i'));
   const result = [];
   for (let i = 0; i < parts.length; i += 2) {
-    const expr = TAGS[parts[i].toUpperCase()];
-    const text = parts[i + 1].replace(/[*_#`]|\p{Extended_Pictographic}/gu, '').trim();
+    const text = (parts[i] || '').replace(/[*_#`]|\p{Extended_Pictographic}/gu, '').trim();
+    const tag = parts[i + 1] ? parts[i + 1].toUpperCase() : 'NETRAL';
+    const expr = TAGS[tag] || 'neutral';
     if (text) result.push({ expr, text });
   }
   return result;
@@ -398,8 +399,8 @@ function suaraEmily(text) {
     const tts = await emilySiap;
     const audio = await tts(`<id>${text}</id>`, {
       speaker_embeddings: `https://huggingface.co/${repo}/resolve/main/voices/F5.bin`,
-      num_inference_steps: 9,
-      speed: 0.95
+      num_inference_steps: 6,
+      speed: 1.0
     });
     return audio.toBlob();
   });
@@ -459,21 +460,39 @@ async function playSegment({ expr, text }, blob, id) {
       if (id !== speechId) return;
       showTalking(expr);
       await finished;
-      return;
     } catch {
       currentAudio = null; // gagal: pakai suara HP
+      if (id !== speechId) return;
+      showTalking(expr);
+      await new Promise((resolve) => {
+        if (!('speechSynthesis' in window)) return setTimeout(resolve, 3000);
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'id-ID';
+        u.rate = CONFIG.KECEPATAN_SUARA;
+        u.onend = u.onerror = resolve;
+        window.speechSynthesis.speak(u);
+      });
     }
+  } else {
+    if (id !== speechId) return;
+    showTalking(expr);
+    await new Promise((resolve) => {
+      if (!('speechSynthesis' in window)) return setTimeout(resolve, 3000);
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'id-ID';
+      u.rate = CONFIG.KECEPATAN_SUARA;
+      u.onend = u.onerror = resolve;
+      window.speechSynthesis.speak(u);
+    });
   }
-  if (id !== speechId) return;
-  showTalking(expr);
-  await new Promise((resolve) => {
-    if (!('speechSynthesis' in window)) return setTimeout(resolve, 3000);
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'id-ID';
-    u.rate = CONFIG.KECEPATAN_SUARA;
-    u.onend = u.onerror = resolve;
-    window.speechSynthesis.speak(u);
-  });
+
+  // Jika segmen ini adalah ekspresi berpikir, tunggu animasinya selesai dulu sebelum lanjut ke kalimat berikutnya
+  if (expr === 'thinking' && id === speechId) {
+    setSpeaking(false);
+    await setAvatar('thinking');
+    if (mediaCache.thinking?.isVideo) await waitClip();
+    else await tunggu(1500);
+  }
 }
 
 async function speak(raw) {
