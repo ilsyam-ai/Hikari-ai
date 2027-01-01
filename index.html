@@ -387,24 +387,24 @@ function showTalking(expr) {
   setSpeaking(clip !== talk && clip !== 'talking');
 }
 
-let piperSiap;
-let antreanPiper = Promise.resolve();
+let emilySiap;
+let antreanEmily = Promise.resolve();
 
-function suaraPiper(text) {
-  const hasil = antreanPiper.then(async () => {
-    piperSiap ||= import('https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.4/+esm');
-    const tts = await piperSiap;
-    const voiceId = 'id_ID-news_tts-medium';
-    // arahkan unduhan ke gudang suara resmi Piper
-    tts.PATH_MAP[voiceId] = `../../../../rhasspy/piper-voices/resolve/main/id/id_ID/news_tts/medium/${voiceId}.onnx`;
-    // sekali saja: buang unduhan gagal yang tersimpan
-    if (!localStorage.getItem('hikari_piper_bersih')) {
-      await tts.flush();
-      localStorage.setItem('hikari_piper_bersih', '1');
-    }
-    return tts.predict({ text, voiceId });
+function suaraEmily(text) {
+  const hasil = antreanEmily.then(async () => {
+    if (!navigator.gpu) throw new Error('Browser ini tidak mendukung WebGPU');
+    const repo = 'open-world-group/Supertonic-3-ONNX';
+    emilySiap ||= import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4/+esm')
+      .then(({ pipeline }) => pipeline('text-to-speech', repo, { dtype: 'fp16', device: 'webgpu' }));
+    const tts = await emilySiap;
+    const audio = await tts(`<id>${text}</id>`, {
+      speaker_embeddings: `https://huggingface.co/${repo}/resolve/main/voices/F5.bin`,
+      num_inference_steps: 8,
+      speed: 1.0
+    });
+    return audio.toBlob();
   });
-  antreanPiper = hasil.catch(() => {});
+  antreanEmily = hasil.catch(() => {});
   return hasil;
 }
 
@@ -414,7 +414,7 @@ async function fetchAudio(text) {
   if (!elevenKey && !ttsUrl) return null;
 
   try {
-    if (!elevenKey && ttsUrl.toLowerCase() === 'piper') return await suaraPiper(text);
+    if (!elevenKey && ttsUrl.toLowerCase() === 'emily') return await suaraEmily(text);
 
     const url = elevenKey
       ? `https://api.elevenlabs.io/v1/text-to-speech/${getSetting('eleven-voice')}`
@@ -431,7 +431,7 @@ async function fetchAudio(text) {
     if (res.ok) return await res.blob();
     if (CONFIG.DEBUG) alert(`TTS gagal (${res.status})`);
   } catch (err) {
-    piperSiap = undefined;
+    emilySiap = undefined;
     if (CONFIG.DEBUG) alert('TTS gagal: ' + err.message);
   }
   return null; // cadangan: suara HP
