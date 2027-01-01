@@ -25,7 +25,7 @@ $('putar').onclick = async () => {
     tts ||= await pipeline('text-to-speech', repo, { dtype: 'fp32', device: 'wasm' });
     const hasil = await tts(`<id>${$('teks').value}</id>`, {
       speaker_embeddings: `https://huggingface.co/${repo}/resolve/main/voices/${$('suara').value}.bin`,
-      num_inference_steps: 10,
+      num_inference_steps: 5,
       speed: Number($('laju').value)
     });
     $('audio').src = URL.createObjectURL(hasil.toBlob());
