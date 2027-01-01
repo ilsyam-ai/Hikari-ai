@@ -394,8 +394,8 @@ function suaraEmily(text) {
   const hasil = antreanEmily.then(async () => {
     if (!navigator.gpu) throw new Error('Browser ini tidak mendukung WebGPU');
     const repo = 'open-world-group/Supertonic-3-ONNX';
-        emilySiap ||= import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4/+esm')
-      .then(({ pipeline }) => pipeline('text-to-speech', repo, { dtype: 'fp32', device: 'webgpu' }));
+            emilySiap ||= import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4/+esm')
+      .then(({ pipeline }) => pipeline('text-to-speech', repo, { dtype: 'fp32', device: 'wasm' }));
     const tts = await emilySiap;
     const audio = await tts(`<id>${text}</id>`, {
       speaker_embeddings: `https://huggingface.co/${repo}/resolve/main/voices/F5.bin`,
