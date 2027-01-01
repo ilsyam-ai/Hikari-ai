@@ -43,10 +43,11 @@ body{position:fixed;top:0;left:0;width:100%;height:100dvh;display:flex;flex-dire
 .btn-send{height:44px;padding:0 18px;flex-shrink:0;border:none;border-radius:22px;color:#fff;font-weight:600;background:var(--utama)}
 .btn-send:disabled{opacity:.5}
 
-/* ================= JENDELA ================= */
+/* ================= JENDELA & HALAMAN ================= */
 .modal-overlay{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.75)}
 .modal-overlay.active{display:flex}
 .modal{width:100%;max-width:420px;max-height:90%;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:20px;background:var(--jendela);border:1px solid rgba(255,255,255,.15)}
+.modal.penuh{max-width:none;height:100%;max-height:100%}
 .section-title{font-size:13px;font-weight:700;color:var(--judul);border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:4px}
 .field{display:flex;flex-direction:column;gap:5px}
 .field label{font-size:12.5px;color:#cbd5e1}
@@ -61,7 +62,8 @@ body{position:fixed;top:0;left:0;width:100%;height:100dvh;display:flex;flex-dire
 .group summary{font-size:13px;font-weight:700;color:var(--judul);cursor:pointer}
 .group .field{margin-top:10px}
 .note{margin-bottom:10px;padding:10px;border-radius:10px;background:var(--kotak);font-size:13px;white-space:pre-wrap}
-.note button{margin:8px 8px 0 0;padding:6px 10px;border-radius:8px;color:#fff;background:#334155;border:none}
+.note button,.cmd{margin:8px 8px 0 0;padding:6px 10px;border-radius:8px;color:#fff;background:#334155;border:none;overflow-wrap:anywhere}
+.link{color:var(--judul)}
 </style>
 </head>
 <body>
@@ -70,6 +72,7 @@ body{position:fixed;top:0;left:0;width:100%;height:100dvh;display:flex;flex-dire
 <header class="header">
   <div class="status-wrap"><span class="status-dot"></span><span>Hikari AI</span></div> <!-- ✏️ nama -->
   <div class="header-actions">
+    <button class="btn-icon" id="open-page" aria-label="Tools">🛠️</button>
     <button class="btn-icon" id="open-notes" aria-label="Catatan">📝</button>
     <button class="btn-icon" id="open-settings" aria-label="Pengaturan">⚙️</button>
   </div>
@@ -130,6 +133,26 @@ body{position:fixed;top:0;left:0;width:100%;height:100dvh;display:flex;flex-dire
   </div>
 </div>
 
+<!-- ================= ✏️ HALAMAN TOOLS & TERMINAL ================= -->
+<div class="modal-overlay" id="page-modal">
+  <div class="modal penuh">
+    <h3>🛠️ Tools & Terminal</h3>
+    <div class="section-title">Timer</div>
+    <div class="modal-actions">
+      <button data-timer="1">⏰ 1 mnt</button>
+      <button data-timer="5">⏰ 5 mnt</button>
+      <button data-timer="10">⏰ 10 mnt</button>
+    </div>
+    <div class="section-title">Terminal Termux</div>
+    <a class="link" id="terminal-link" target="_blank" rel="noopener">🖥️ Buka Terminal</a>
+    <div class="section-title">Salin Perintah</div>
+    <div id="cmd-list"></div>
+    <div class="modal-actions">
+      <button class="primary" id="close-page">Kembali</button>
+    </div>
+  </div>
+</div>
+
 <script>
 /* ==========================================================
    ✏️ 1. KONFIGURASI (paling sering diubah)
@@ -146,7 +169,14 @@ const CONFIG = {
   BATAS_GEMINI: 30000,
   KECEPATAN_SUARA: 1.05,
   JEDA_BERPIKIR: 2000,
-  DIAM_LAMA: 30000
+  DIAM_LAMA: 30000,
+  TERMINAL: 'http://127.0.0.1:7681',
+  PERINTAH: [
+    'ollama list',
+    'ollama ps',
+    'OLLAMA_ORIGINS=https://ilsyam-ai.github.io ollama serve',
+    'pkill ollama'
+  ]
 };
 
 /* ==========================================================
@@ -210,7 +240,7 @@ const avatarBox = document.querySelector('.avatar-container');
 const videos = document.querySelectorAll('.layer');
 const replyBox = $('reply-box'), userInput = $('user-input');
 const btnSend = $('btn-send'), btnMic = $('btn-mic');
-const modal = $('settings-modal'), notesModal = $('notes-modal');
+const modal = $('settings-modal'), notesModal = $('notes-modal'), pageModal = $('page-modal');
 
 const SETTINGS = {
   'api-url': ['hikari_api_url', ''],
@@ -707,7 +737,28 @@ $('save-settings').addEventListener('click', () => {
 });
 
 /* ==========================================================
-   12. UKURAN LAYAR & IDLE
+   12. HALAMAN TOOLS & TERMINAL
+   ========================================================== */
+$('open-page').onclick = () => pageModal.classList.add('active');
+$('close-page').onclick = () => pageModal.classList.remove('active');
+$('terminal-link').href = CONFIG.TERMINAL;
+
+document.querySelectorAll('[data-timer]').forEach((b) => {
+  b.onclick = () => alert(TOOL_ACTIONS.pasang_timer({ menit: b.dataset.timer }));
+});
+
+CONFIG.PERINTAH.forEach((cmd) => {
+  const b = document.createElement('button');
+  b.className = 'cmd';
+  b.textContent = `📋 ${cmd}`;
+  b.onclick = () => navigator.clipboard.writeText(cmd)
+    .then(() => alert('Disalin'))
+    .catch(() => prompt('Salin manual:', cmd));
+  $('cmd-list').append(b);
+});
+
+/* ==========================================================
+   13. UKURAN LAYAR & IDLE
    ========================================================== */
 function lockAvatar() {
   const top = document.querySelector('.header').offsetHeight;
@@ -762,7 +813,7 @@ setInterval(() => {
 }, 1000);
 
 /* ==========================================================
-   13. SAAT APLIKASI DIBUKA
+   14. SAAT APLIKASI DIBUKA
    ========================================================== */
 replyBox.textContent = CONFIG.SAPAAN;
 lockAvatar();
