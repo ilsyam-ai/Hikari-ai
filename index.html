@@ -164,7 +164,7 @@ const CONFIG = {
   SAPAAN: 'Halo! Kenalin, aku Hikari, teman ngobrolmu!',
   KEPRIBADIAN: 'Kamu adalah Hikari, asisten AI yang ceria, ramah, suka bercanda, dan berbicara santai dalam bahasa Indonesia.',
   MODEL: 'gemini-3.8-flash', // model awal
-  RIWAYAT: 0,                // tanya jawab yang diingat AI (minimal 1)
+  RIWAYAT: 1,                // tanya jawab yang diingat AI (minimal 1)
   MAKS_CATATAN: 50,
   MAKS_TOKEN_LOKAL: 200,     // panjang jawaban AI lokal
   BATAS_LOKAL: 180000,       // batas tunggu AI lewat Base URL (ms)
@@ -437,18 +437,35 @@ async function fetchAudio(text) {
   return null; // cadangan: suara HP
 }
 
-async function playIntro(expr, id) {
-  if (!mediaCache[expr] || !mediaCache[`${expr}_talk`]) return;
+function suaraHP(text) {
+  return new Promise((resolve) => {
+    if (!('speechSynthesis' in window)) return setTimeout(resolve, 3000);
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'id-ID';
+    u.rate = CONFIG.KECEPATAN_SUARA;
+    u.onend = u.onerror = resolve;
+    window.speechSynthesis.speak(u);
+  });
+}
+
+// Ekspresi tanpa bicara diputar SETELAH kalimatnya selesai diucapkan
+async function tampilkanEkspresi(expr, id) {
+  if (expr === 'neutral' || id !== speechId) return;
+  if (!mediaCache[expr] && mediaCache.neutral) return; // klip tidak ada
   setSpeaking(false);
   await setAvatar(expr);
   if (id !== speechId) return;
-  if (mediaCache[expr].isVideo) await waitClip();
-  else await tunggu(1500);
+  const mulai = Date.now();
+  if (mediaCache[expr]?.isVideo) await waitClip();
+  // cadangan jika gambar, atau durasi video tidak terbaca
+  await tunggu(Math.max(0, 1500 - (Date.now() - mulai)));
 }
 
 async function playSegment({ expr, text }, blob, id) {
-  await playIntro(expr, id);
   if (id !== speechId) return;
+
+  // Pakai klip "Bicara ..." kalau ada. Kalau tidak ada, pakai Bicara Netral
+  const gayaBicara = mediaCache[`${expr}_talk`] ? expr : 'neutral';
 
   if (blob) {
     try {
@@ -458,41 +475,20 @@ async function playSegment({ expr, text }, blob, id) {
       const finished = new Promise((resolve) => { currentAudio.onended = currentAudio.onerror = resolve; });
       await currentAudio.play();
       if (id !== speechId) return;
-      showTalking(expr);
+      showTalking(gayaBicara);
       await finished;
     } catch {
       currentAudio = null; // gagal: pakai suara HP
       if (id !== speechId) return;
-      showTalking(expr);
-      await new Promise((resolve) => {
-        if (!('speechSynthesis' in window)) return setTimeout(resolve, 3000);
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'id-ID';
-        u.rate = CONFIG.KECEPATAN_SUARA;
-        u.onend = u.onerror = resolve;
-        window.speechSynthesis.speak(u);
-      });
+      showTalking(gayaBicara);
+      await suaraHP(text);
     }
   } else {
-    if (id !== speechId) return;
-    showTalking(expr);
-    await new Promise((resolve) => {
-      if (!('speechSynthesis' in window)) return setTimeout(resolve, 3000);
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'id-ID';
-      u.rate = CONFIG.KECEPATAN_SUARA;
-      u.onend = u.onerror = resolve;
-      window.speechSynthesis.speak(u);
-    });
+    showTalking(gayaBicara);
+    await suaraHP(text);
   }
 
-  // Jika segmen ini adalah ekspresi berpikir, tunggu animasinya selesai dulu sebelum lanjut ke kalimat berikutnya
-  if (expr === 'thinking' && id === speechId) {
-    setSpeaking(false);
-    await setAvatar('thinking');
-    if (mediaCache.thinking?.isVideo) await waitClip();
-    else await tunggu(1500);
-  }
+  await tampilkanEkspresi(expr, id);
 }
 
 async function speak(raw) {
@@ -509,10 +505,6 @@ async function speak(raw) {
   }
 
   setSpeaking(false);
-  if (currentExpr !== 'talking' && !currentExpr?.endsWith('_talk') && currentExpr !== 'neutral') {
-    await waitClip();
-    if (id !== speechId) return;
-  }
   setAvatar('neutral');
 }
 
