@@ -421,41 +421,76 @@ async function speak(raw) {
 let busy = false;
 const chatHistory = [];
 
+// Daftar alat untuk model lokal
+const TOOLS = [{
+  type: 'function',
+  function: {
+    name: 'cek_jam',
+    description: 'Mengambil jam dan tanggal saat ini di HP pengguna',
+    parameters: { type: 'object', properties: {} }
+  }
+}];
+
+// Fungsi yang benar-benar dijalankan aplikasi
+const TOOL_ACTIONS = {
+  cek_jam: () => new Date().toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' })
+};
+
+async function postJSON(url, headers, body, timeout) {
+  const res = await fetch(url, {
+    method: 'POST', headers, body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeout)
+  });
+  if (!res.ok) throw new Error(`Error API LLM (${res.status})`);
+  return res.json();
+}
+
 async function askAI(messages) {
   const apiUrl = getSetting('api-url');
   const apiKey = getSetting('api-key');
   const model = getSetting('model-name');
-  // UBAH: aturan kapan tiap ekspresi dipakai
-  const system = `${getSetting('system-prompt')}\n\nWAJIB beri tag emosi di awal balasan, dan tag baru setiap suasana berubah di tengah balasan. Tag: [NETRAL] informasi biasa, [SENANG] kabar gembira, [SEDIH] minta maaf atau berempati, [CEMBERUT] ngambek manja, [MENGGODA] menggoda balik atau dipuji, [BERPIKIR] menimbang sesuatu. Maksimal 3 tag per balasan.`;
-
-  // Base URL otomatis dilengkapi /chat/completions
-  const url = apiUrl
-    ? apiUrl.replace(/\/+$/, '').replace(/\/chat\/completions$/, '') + '/chat/completions'
-    : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  const system = `${getSetting('system-prompt')}\n\nWAJIB beri tag emosi di awal balasan, dan tag baru setiap suasana berubah di tengah balasan. Tag: [NETRAL] informasi biasa, [SENANG] kabar gembira, [SEDIH] minta maaf atau berempati, [CEMBERUT] ngambek manja, [MENGGODA] bercanda jahil atau dipuji, [BERPIKIR] menimbang sesuatu. Maksimal 3 tag per balasan.`;
   const headers = { 'Content-Type': 'application/json' };
-  // Server tanpa API key tidak dikirimi header Authorization
-  if (!apiUrl) headers['x-goog-api-key'] = apiKey;
-  else if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+  let raw;
 
-    const body = apiUrl
-    ? { model, max_tokens: 100, reasoning_effort: 'none', messages: [{ role: 'system', content: system }, ...messages] }
-    : {
+  if (apiUrl) {
+    const url = apiUrl.replace(/\/+$/, '').replace(/\/chat\/completions$/, '') + '/chat/completions';
+    if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+    const body = { model, max_tokens: 200, reasoning_effort: 'none', messages: [{ role: 'system', content: system }, ...messages] };
+
+    // Alat hanya ditawarkan kalau ditanya soal waktu
+    const last = messages[messages.length - 1].content;
+    if (/\b(jam|pukul|tanggal|hari apa)\b/i.test(last)) body.tools = TOOLS;
+
+    let msg = (await postJSON(url, headers, body, 180000))?.choices?.[0]?.message;
+
+    if (msg?.tool_calls?.length) {
+      body.messages.push(msg);
+      msg.tool_calls.forEach((call) => {
+        const action = TOOL_ACTIONS[call.function.name];
+        body.messages.push({ role: 'tool', tool_call_id: call.id, content: action ? action() : 'Alat tidak ada' });
+      });
+      delete body.tools; // Minta jawaban akhir
+      msg = (await postJSON(url, headers, body, 180000))?.choices?.[0]?.message;
+    }
+    raw = msg?.content;
+  } else {
+    headers['x-goog-api-key'] = apiKey;
+    const data = await postJSON(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      headers,
+      {
         systemInstruction: { parts: [{ text: system }] },
         contents: messages.map((m) => ({
           role: m.role === 'assistant' ? 'model' : 'user',
           parts: [{ text: m.content }]
         }))
-      };
+      },
+      30000
+    );
+    raw = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('');
+  }
 
-    const res = await fetch(url, {
-    method: 'POST', headers, body: JSON.stringify(body),
-    signal: AbortSignal.timeout(apiUrl ? 180000 : 30000)
-  });
-  if (!res.ok) throw new Error(`Error API LLM (${res.status})`);
-  const data = await res.json();
-  const raw = apiUrl
-    ? data?.choices?.[0]?.message?.content
-    : data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('');
   if (!raw?.trim()) throw new Error('Balasan AI kosong');
   return raw.trim();
 }
