@@ -3,134 +3,114 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-<meta name="theme-color" content="#0b1120"> <!-- UBAH: warna status bar -->
-<title>Hikari AI</title> <!-- UBAH: judul aplikasi -->
+<meta name="theme-color" content="#0b1120"> <!-- ✏️ warna status bar -->
+<title>Hikari AI</title> <!-- ✏️ judul aplikasi -->
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-512.png">
 <style>
-/* ===== DASAR ===== */
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{position:fixed;top:0;left:0;width:100%;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:#050a15;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+/* ================= ✏️ WARNA & UKURAN ================= */
+:root{
+  --latar:#050a15; --panel:#0b1120; --kotak:#1e293b; --jendela:#0f172a;
+  --utama:#2563eb; --judul:#60a5fa; --sorot:#111f3f;
+  --huruf-balon:12.5px; --tinggi-balon:.15;
+}
 
-/* ===== HEADER ===== */
-.header{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:#0b1120;border-bottom:1px solid rgba(255,255,255,.08)}
+/* ================= DASAR & HEADER ================= */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{position:fixed;top:0;left:0;width:100%;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--latar);color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+.header{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:var(--panel);border-bottom:1px solid rgba(255,255,255,.08)}
 .status-wrap{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px}
 .status-dot{width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e}
 .header-actions{display:flex;gap:8px}
 .btn-icon{width:40px;height:40px;border-radius:12px;font-size:18px;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15)}
 
-/* ===== AVATAR ===== */
-/* UBAH: warna latar ada di radial-gradient */
-.main-stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:12px 16px 16px;overflow:hidden;background:radial-gradient(circle at 50% 45%,#111f3f 0%,#050a15 70%)}
-/* Posisi dan tinggi dikunci lewat JavaScript */
+/* ================= AVATAR ================= */
+.main-stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:12px 16px 16px;overflow:hidden;background:radial-gradient(circle at 50% 45%,var(--sorot) 0%,var(--latar) 70%)}
 .avatar-container{position:fixed;left:16px;right:16px;top:var(--av-top);height:var(--av-h);display:flex;align-items:center;justify-content:center}
-.layer{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .3s ease} /* UBAH: lama transisi */
+.layer{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .3s ease}
 .layer.show{opacity:1}
 #avatar-img{max-width:100%;height:100%;object-fit:contain;display:none}
-#avatar-emoji{font-size:110px;user-select:none}
-.speaking{animation:bounceSpeak .45s ease-in-out infinite alternate} /* UBAH: kecepatan pantulan */
+#avatar-emoji{font-size:110px;user-select:none;display:none}
+.speaking{animation:bounceSpeak .45s ease-in-out infinite alternate}
 @keyframes bounceSpeak{from{transform:none}to{transform:translateY(-6px) scale(1.015)}}
 
-/* ===== BALON CHAT ===== */
-/* UBAH: angka .15 = tinggi balon */
-.reply-box{position:relative;z-index:2;flex-shrink:0;width:100%;max-width:480px;height:calc(var(--av-h) * .15);overflow-y:auto;padding:6px 10px;border-radius:16px;font-size:12.5px;line-height:1.35;text-align:center;white-space:pre-wrap;background:rgba(15,23,42,.88);border:1px solid rgba(148,163,184,.25)}
-
-/* ===== INPUT ===== */
-.input-bar{position:relative;z-index:3;display:flex;align-items:center;gap:8px;padding:10px 12px 14px;background:#0b1120}
-.btn-mic{width:44px;height:44px;flex-shrink:0;border-radius:50%;font-size:18px;color:#fff;background:#1e293b;border:1px solid rgba(255,255,255,.15)}
+/* ================= BALON & INPUT ================= */
+.reply-box{position:relative;z-index:2;flex-shrink:0;width:100%;max-width:480px;height:calc(var(--av-h) * var(--tinggi-balon));overflow-y:auto;padding:6px 10px;border-radius:16px;font-size:var(--huruf-balon);line-height:1.35;text-align:center;white-space:pre-wrap;background:rgba(15,23,42,.88);border:1px solid rgba(148,163,184,.25)}
+.input-bar{position:relative;z-index:3;display:flex;align-items:center;gap:8px;padding:10px 12px 14px;background:var(--panel)}
+.btn-mic{width:44px;height:44px;flex-shrink:0;border-radius:50%;font-size:18px;color:#fff;background:var(--kotak);border:1px solid rgba(255,255,255,.15)}
 .btn-mic.listening{background:#dc2626}
-#user-input{flex:1;min-width:0;height:44px;padding:0 16px;border-radius:22px;font-size:14.5px;color:#fff;background:#1e293b;border:1px solid rgba(255,255,255,.15);outline:none}
-.btn-send{height:44px;padding:0 18px;flex-shrink:0;border:none;border-radius:22px;color:#fff;font-weight:600;background:#2563eb}
+#user-input{flex:1;min-width:0;height:44px;padding:0 16px;border-radius:22px;font-size:14.5px;color:#fff;background:var(--kotak);border:1px solid rgba(255,255,255,.15);outline:none}
+.btn-send{height:44px;padding:0 18px;flex-shrink:0;border:none;border-radius:22px;color:#fff;font-weight:600;background:var(--utama)}
 .btn-send:disabled{opacity:.5}
 
-/* ===== PENGATURAN ===== */
+/* ================= JENDELA ================= */
 .modal-overlay{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.75)}
 .modal-overlay.active{display:flex}
-.modal{width:100%;max-width:420px;max-height:90%;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:20px;background:#0f172a;border:1px solid rgba(255,255,255,.15)}
-.section-title{font-size:13px;font-weight:700;color:#60a5fa;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:4px}
+.modal{width:100%;max-width:420px;max-height:90%;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:20px;background:var(--jendela);border:1px solid rgba(255,255,255,.15)}
+.section-title{font-size:13px;font-weight:700;color:var(--judul);border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:4px}
 .field{display:flex;flex-direction:column;gap:5px}
 .field label{font-size:12.5px;color:#cbd5e1}
-.field input,.field textarea{width:100%;padding:10px 12px;border-radius:10px;font-size:14px;color:#fff;background:#1e293b;border:1px solid rgba(255,255,255,.15)}
+.field input,.field textarea{width:100%;padding:10px 12px;border-radius:10px;font-size:14px;color:#fff;background:var(--kotak);border:1px solid rgba(255,255,255,.15)}
 .hint{font-size:11px;color:#94a3b8}
 .badge-ok{color:#4ade80;font-size:11px;margin-left:6px}
 .modal-actions{display:flex;gap:10px}
 .modal-actions button{flex:1;padding:11px;border-radius:12px;color:#fff;font-weight:600;background:transparent;border:1px solid rgba(255,255,255,.2)}
-.modal-actions .primary{background:#2563eb;border:none}
+.modal-actions .primary{background:var(--utama);border:none}
 .btn-danger{align-self:flex-start;padding:8px 12px;border-radius:8px;font-size:12px;color:#fca5a5;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.5)}
-
-/* ===== MENU LIPAT KLIP BICARA ===== */
 .group{border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:10px 12px;flex-shrink:0}
-.group summary{font-size:13px;font-weight:700;color:#60a5fa;cursor:pointer}
+.group summary{font-size:13px;font-weight:700;color:var(--judul);cursor:pointer}
 .group .field{margin-top:10px}
-
-/* ===== CATATAN SESI ===== */
-.note{margin-bottom:10px;padding:10px;border-radius:10px;background:#1e293b;font-size:13px;white-space:pre-wrap}
+.note{margin-bottom:10px;padding:10px;border-radius:10px;background:var(--kotak);font-size:13px;white-space:pre-wrap}
 .note button{margin:8px 8px 0 0;padding:6px 10px;border-radius:8px;color:#fff;background:#334155;border:none}
 </style>
 </head>
 <body>
 
-<!-- ===== HEADER ===== -->
+<!-- ================= HEADER ================= -->
 <header class="header">
-  <div class="status-wrap"><span class="status-dot"></span><span>Hikari AI</span></div>
+  <div class="status-wrap"><span class="status-dot"></span><span>Hikari AI</span></div> <!-- ✏️ nama -->
   <div class="header-actions">
     <button class="btn-icon" id="open-notes" aria-label="Catatan">📝</button>
     <button class="btn-icon" id="open-settings" aria-label="Pengaturan">⚙️</button>
   </div>
 </header>
 
-<!-- ===== AVATAR + BALON CHAT ===== -->
+<!-- ================= AVATAR & BALON ================= -->
 <main class="main-stage">
   <div class="avatar-container">
-  <video class="layer" loop muted playsinline></video> <!-- Dua lapis untuk transisi -->
-  <video class="layer" loop muted playsinline></video>
-  <img id="avatar-img" alt="Hikari Avatar">
-  <div id="avatar-emoji" style="display:none">😊</div>
+    <video class="layer" loop muted playsinline></video>
+    <video class="layer" loop muted playsinline></video>
+    <img id="avatar-img" alt="Avatar">
+    <div id="avatar-emoji">😊</div>
   </div>
-  <div class="reply-box" id="reply-box">Halo! Kenalin, aku Hikari, teman ngobrolmu!</div> <!-- UBAH: sapaan -->
+  <div class="reply-box" id="reply-box"></div>
 </main>
 
-<!-- ===== INPUT ===== -->
+<!-- ================= INPUT ================= -->
 <footer class="input-bar">
   <button class="btn-mic" id="btn-mic" aria-label="Bicara">🎤</button>
   <input type="text" id="user-input" placeholder="Tulis pesan..." autocomplete="off">
   <button class="btn-send" id="btn-send">Kirim</button>
 </footer>
 
-<!-- ===== PENGATURAN ===== -->
+<!-- ================= PENGATURAN ================= -->
 <div class="modal-overlay" id="settings-modal">
   <div class="modal">
-    <h3>⚙️ Pengaturan Hikari AI</h3>
+    <h3>⚙️ Pengaturan</h3>
     <div class="section-title">Avatar (Video / Gambar)</div>
-    <span class="hint">Disarankan WebM transparan. Slot kosong otomatis memakai cadangan.</span>
+    <span class="hint">Disarankan WebM transparan. Slot kosong memakai cadangan.</span>
     <div id="upload-list"></div>
     <details class="group">
       <summary>🗣️ Klip Bicara (opsional)</summary>
       <div id="upload-talk"></div>
     </details>
     <button type="button" class="btn-danger" id="reset-avatar">Hapus Semua Avatar</button>
-
     <div class="section-title">Koneksi AI & Suara</div>
-    <div class="field">
-      <label for="api-url">Base URL API (kosongkan untuk Gemini)</label>
-      <input type="text" id="api-url">
-    </div>
-    <div class="field">
-      <label for="api-key">API Key</label>
-      <input type="password" id="api-key">
-    </div>
-    <div class="field">
-      <label for="model-name">Nama Model</label>
-      <input type="text" id="model-name">
-    </div>
-    <div class="field">
-      <label for="tts-url">URL Server TTS (opsional)</label>
-      <input type="text" id="tts-url" placeholder="Kosongkan untuk suara HP">
-    </div>
-    <div class="field">
-      <label for="system-prompt">Kepribadian AI</label>
-      <textarea id="system-prompt" rows="3"></textarea>
-    </div>
+    <div class="field"><label for="api-url">Base URL API (kosongkan untuk Gemini)</label><input type="text" id="api-url"></div>
+    <div class="field"><label for="api-key">API Key</label><input type="password" id="api-key"></div>
+    <div class="field"><label for="model-name">Nama Model</label><input type="text" id="model-name"></div>
+    <div class="field"><label for="tts-url">URL Server TTS (opsional)</label><input type="text" id="tts-url" placeholder="Kosongkan untuk suara HP"></div>
+    <div class="field"><label for="system-prompt">Kepribadian AI</label><textarea id="system-prompt" rows="3"></textarea></div>
     <div class="modal-actions">
       <button id="close-settings">Tutup</button>
       <button class="primary" id="save-settings">Simpan</button>
@@ -138,10 +118,10 @@ body{position:fixed;top:0;left:0;width:100%;height:100dvh;display:flex;flex-dire
   </div>
 </div>
 
-<!-- ===== CATATAN SESI ===== -->
+<!-- ================= CATATAN ================= -->
 <div class="modal-overlay" id="notes-modal">
   <div class="modal">
-    <h3>📝 Catatan Sesi</h3>
+    <h3>📝 Catatan</h3>
     <div id="notes-list"></div>
     <div class="modal-actions">
       <button id="clear-notes">Hapus</button>
@@ -151,11 +131,75 @@ body{position:fixed;top:0;left:0;width:100%;height:100dvh;display:flex;flex-dire
 </div>
 
 <script>
-/* =========================================================
-   1. ELEMEN HALAMAN
-   ========================================================= */
-const DEBUG = true; // UBAH: false jika sudah stabil (mematikan popup error)
-if (DEBUG) {
+/* ==========================================================
+   ✏️ 1. KONFIGURASI (paling sering diubah)
+   ========================================================== */
+const CONFIG = {
+  DEBUG: true,               // popup error & alat; false jika sudah stabil
+  SAPAAN: 'Halo! Kenalin, aku Hikari, teman ngobrolmu!',
+  KEPRIBADIAN: 'Kamu adalah Hikari, asisten AI yang ceria, ramah, suka bercanda, dan berbicara santai dalam bahasa Indonesia.',
+  MODEL: 'gemini-3.8-flash', // model awal
+  RIWAYAT: 3,                // tanya jawab yang diingat AI (minimal 1)
+  MAKS_CATATAN: 50,
+  MAKS_TOKEN_LOKAL: 200,     // panjang jawaban AI lokal
+  BATAS_LOKAL: 180000,       // batas tunggu AI lewat Base URL (ms)
+  BATAS_GEMINI: 30000,
+  KECEPATAN_SUARA: 1.05,
+  JEDA_BERPIKIR: 2000,
+  DIAM_LAMA: 30000
+};
+
+/* ==========================================================
+   ✏️ 2. EKSPRESI
+   ========================================================== */
+const LABELS = {
+  neutral: 'Netral / Idle (utama)', talking: 'Bicara Netral', thinking: 'Berpikir',
+  happy: 'Senang', happy_talk: 'Bicara Senang',
+  sad: 'Sedih / Maaf', sad_talk: 'Bicara Sedih',
+  pouty: 'Cemberut Manja', pouty_talk: 'Bicara Cemberut',
+  flirty: 'Menggoda', flirty_talk: 'Bicara Menggoda'
+};
+const EMOJI = { neutral:'😊', thinking:'🤔', happy:'😁', sad:'😢', pouty:'🥺', flirty:'😏' };
+const TAGS = { NETRAL:'neutral', SENANG:'happy', SEDIH:'sad', CEMBERUT:'pouty', MENGGODA:'flirty', BERPIKIR:'thinking' };
+const ATURAN_TAG = 'WAJIB beri tag emosi dengan kurung siku di awal balasan. Tag: [NETRAL] informasi biasa, [SENANG] kabar gembira, [SEDIH] minta maaf atau berempati, [CEMBERUT] ngambek manja, [MENGGODA] bercanda jahil atau dipuji, [BERPIKIR] menimbang sesuatu. Maksimal 3 tag.';
+const EXPRESSIONS = Object.keys(LABELS);
+const NAMA_TAG = Object.keys(TAGS).join('|');
+const TAG_PATTERN = `\\[(${NAMA_TAG})\\]\\s*`;
+
+/* ==========================================================
+   ✏️ 3. ALAT (TOOL CALLING)
+   ========================================================== */
+const PEMICU_ALAT = /\b(timer|ingatkan)\b/i;
+
+const TOOLS = [{
+  type: 'function',
+  function: {
+    name: 'pasang_timer',
+    description: 'Memasang timer hitung mundur dalam menit',
+    parameters: {
+      type: 'object',
+      properties: { menit: { type: 'number', description: 'Lama timer dalam menit' } },
+      required: ['menit']
+    }
+  }
+}];
+
+const TOOL_ACTIONS = {
+  pasang_timer: ({ menit }) => {
+    const m = Number(menit);
+    if (!(m > 0 && m <= 1440)) return 'Gagal: lama timer tidak jelas';
+    setTimeout(() => {
+      replyBox.textContent = `⏰ Timer ${m} menit selesai!`;
+      speak('[SENANG] Waktunya sudah habis!');
+    }, m * 60000);
+    return `Berhasil: timer ${m} menit dipasang`;
+  }
+};
+
+/* ==========================================================
+   4. ELEMEN & PENGATURAN
+   ========================================================== */
+if (CONFIG.DEBUG) {
   window.onerror = (msg, src, line) => alert(`Error baris ${line}: ${msg}`);
   window.onunhandledrejection = (e) => alert('Error: ' + (e.reason?.message || e.reason));
 }
@@ -165,40 +209,22 @@ const avatarImg = $('avatar-img'), avatarEmoji = $('avatar-emoji');
 const avatarBox = document.querySelector('.avatar-container');
 const videos = document.querySelectorAll('.layer');
 const replyBox = $('reply-box'), userInput = $('user-input');
-const btnSend = $('btn-send'), btnMic = $('btn-mic'), modal = $('settings-modal');
+const btnSend = $('btn-send'), btnMic = $('btn-mic');
+const modal = $('settings-modal'), notesModal = $('notes-modal');
 
-/* =========================================================
-   2. DAFTAR EKSPRESI
-   ========================================================= */
-// Akhiran _talk = klip bicara sambil berekspresi (opsional)
-const LABELS = {
-  neutral: 'Netral / Idle (utama)', talking: 'Bicara Netral', thinking: 'Berpikir',
-  happy: 'Senang', happy_talk: 'Bicara Senang',
-  sad: 'Sedih / Maaf', sad_talk: 'Bicara Sedih',
-  pouty: 'Cemberut Manja', pouty_talk: 'Bicara Cemberut',
-  flirty: 'Menggoda', flirty_talk: 'Bicara Menggoda'
-};
-const EXPRESSIONS = Object.keys(LABELS);
-const EMOJI = { neutral:'😊', thinking:'🤔', happy:'😁', sad:'😢', pouty:'🥺', flirty:'😏' };
-const TAGS = { NETRAL:'neutral', SENANG:'happy', SEDIH:'sad', CEMBERUT:'pouty', MENGGODA:'flirty', BERPIKIR:'thinking' };
-const TAG_PATTERN = '\\[(NETRAL|SENANG|SEDIH|CEMBERUT|MENGGODA|BERPIKIR)\\]\\s*';
-
-/* =========================================================
-   3. PENGATURAN
-   ========================================================= */
-// id input: [nama penyimpanan, nilai awal]
 const SETTINGS = {
   'api-url': ['hikari_api_url', ''],
   'api-key': ['hikari_api_key', ''], // JANGAN tulis API key di sini
-  'model-name': ['hikari_model', 'gemini-3.8-flash'],
+  'model-name': ['hikari_model', CONFIG.MODEL],
   'tts-url': ['hikari_tts_url', ''],
-  'system-prompt': ['hikari_system_prompt', 'Kamu adalah Hikari, asisten AI yang ceria, ramah, suka bercanda, dan berbicara santai dalam bahasa Indonesia.']
+  'system-prompt': ['hikari_system_prompt', CONFIG.KEPRIBADIAN]
 };
 const getSetting = (id) => localStorage.getItem(SETTINGS[id][0]) || SETTINGS[id][1];
+const tunggu = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/* =========================================================
-   4. PENYIMPANAN AVATAR (IndexedDB)
-   ========================================================= */
+/* ==========================================================
+   5. PENYIMPANAN AVATAR
+   ========================================================== */
 let dbPromise;
 function openDB() {
   dbPromise ||= new Promise((resolve, reject) => {
@@ -222,13 +248,13 @@ async function dbRun(mode, action) {
   });
 }
 
-/* =========================================================
-   5. TAMPILAN AVATAR
-   ========================================================= */
+/* ==========================================================
+   6. TAMPILAN AVATAR
+   ========================================================== */
 const mediaCache = {};
 let currentExpr = null;
-let active = 0;   // Lapisan video yang tampil
-let switchId = 0; // Abaikan pergantian yang basi
+let active = 0;
+let switchId = 0;
 
 async function loadMedia(expr) {
   const record = await dbRun('readonly', (s) => s.get(expr));
@@ -241,24 +267,25 @@ async function loadMedia(expr) {
   $(`status-${expr}`).textContent = record ? '✓ Tersimpan' : '';
 }
 
-async function preloadMedia() {
-  for (const expr of EXPRESSIONS) await loadMedia(expr);
+function showEmoji(expr) {
+  videos.forEach((v) => { v.classList.remove('show'); v.pause(); });
+  avatarImg.style.display = 'none';
+  avatarEmoji.textContent = EMOJI[expr] || '😊';
+  avatarEmoji.style.display = 'block';
 }
 
-// Ganti ekspresi dengan cross-fade
 function setAvatar(expr = 'neutral') {
   if (expr === currentExpr) return;
   currentExpr = expr;
   const id = ++switchId;
   const m = mediaCache[expr] || mediaCache.neutral;
+  if (!m) return showEmoji(expr);
 
-  avatarImg.style.display = m && !m.isVideo ? 'block' : 'none';
-  avatarEmoji.style.display = m ? 'none' : 'block';
-
-  if (!m?.isVideo) { // Gambar atau emoji
+  avatarEmoji.style.display = 'none';
+  avatarImg.style.display = m.isVideo ? 'none' : 'block';
+  if (!m.isVideo) {
     videos.forEach((v) => { v.classList.remove('show'); v.pause(); });
-    if (m) avatarImg.src = m.url;
-    else avatarEmoji.textContent = EMOJI[expr] || '😊';
+    avatarImg.src = m.url;
     return;
   }
 
@@ -275,32 +302,22 @@ function setAvatar(expr = 'neutral') {
     next.classList.add('show');
     old.classList.remove('show');
     active = 1 - active;
-    setTimeout(() => { if (id === switchId) old.pause(); }, 300); // Samakan dengan CSS
-  }).catch(() => {
-    // Video gagal diputar: tampilkan emoji agar layar tidak kosong
-    if (id !== switchId) return;
-    videos.forEach((v) => { v.classList.remove('show'); v.pause(); });
-    avatarEmoji.textContent = EMOJI[expr] || '😊';
-    avatarEmoji.style.display = 'block';
-  });
+    setTimeout(() => { if (id === switchId) old.pause(); }, 300);
+  }).catch(() => { if (id === switchId) showEmoji(expr); });
 }
 
-function setSpeaking(on) {
-  avatarBox.classList.toggle('speaking', on);
-}
+const setSpeaking = (on) => avatarBox.classList.toggle('speaking', on);
 
-// Tunggu klip yang tampil sampai tamat satu putaran
 function waitClip() {
   const v = videos[active];
   const m = mediaCache[currentExpr];
-  const ms = m?.isVideo && Number.isFinite(v.duration)
-    ? (v.duration - v.currentTime) * 1000 : 0;
-  return new Promise((resolve) => setTimeout(resolve, Math.max(0, ms - 300)));
+  const ms = m?.isVideo && Number.isFinite(v.duration) ? (v.duration - v.currentTime) * 1000 : 0;
+  return tunggu(Math.max(0, ms - 300));
 }
 
-/* =========================================================
-   6. SUARA (TTS)
-   ========================================================= */
+/* ==========================================================
+   7. SUARA
+   ========================================================== */
 let currentAudio = null;
 let speechId = 0;
 
@@ -316,7 +333,6 @@ function stopSpeech() {
   setSpeaking(false);
 }
 
-// Pecah balasan menjadi potongan per emosi
 function splitReply(raw) {
   const parts = ['NETRAL', ...raw.split(new RegExp(TAG_PATTERN, 'i'))];
   const result = [];
@@ -328,40 +344,35 @@ function splitReply(raw) {
   return result;
 }
 
-// Pilih klip: bicara berekspresi > ekspresi > bicara netral
 function showTalking(expr) {
   const talk = `${expr}_talk`;
   let clip = expr;
   if (mediaCache[talk]) clip = talk;
   else if (expr === 'neutral' || !mediaCache[expr]) clip = mediaCache.talking ? 'talking' : 'neutral';
   setAvatar(clip);
-  setSpeaking(clip !== talk && clip !== 'talking'); // Pantulan jika tanpa klip bicara
+  setSpeaking(clip !== talk && clip !== 'talking');
 }
 
-// Ambil audio dari server TTS (null = pakai suara HP)
 function fetchAudio(text) {
   const ttsUrl = getSetting('tts-url');
   if (!ttsUrl) return Promise.resolve(null);
   return fetch(ttsUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text }), // UBAH: sesuaikan format server TTS
+    body: JSON.stringify({ text }), // ✏️ sesuaikan format server TTS
     signal: AbortSignal.timeout(20000)
   }).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
 }
 
-// Putar animasi ekspresi sampai tamat sebelum bicara
 async function playIntro(expr, id) {
-  // Hanya jika klip ekspresi DAN klip bicaranya ada
   if (!mediaCache[expr] || !mediaCache[`${expr}_talk`]) return;
   setSpeaking(false);
   await setAvatar(expr);
   if (id !== speechId) return;
   if (mediaCache[expr].isVideo) await waitClip();
-  else await new Promise((r) => setTimeout(r, 1500)); // UBAH: lama tampil gambar
+  else await tunggu(1500);
 }
 
-// Bacakan satu potongan sampai selesai
 async function playSegment({ expr, text }, blob, id) {
   await playIntro(expr, id);
   if (id !== speechId) return;
@@ -377,7 +388,7 @@ async function playSegment({ expr, text }, blob, id) {
       await finished;
       return;
     } catch {
-      currentAudio = null; // Gagal: pakai suara HP
+      currentAudio = null; // gagal: pakai suara HP
     }
   }
   if (id !== speechId) return;
@@ -386,18 +397,17 @@ async function playSegment({ expr, text }, blob, id) {
     if (!('speechSynthesis' in window)) return setTimeout(resolve, 3000);
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'id-ID';
-    u.rate = 1.05; // UBAH: kecepatan bicara
+    u.rate = CONFIG.KECEPATAN_SUARA;
     u.onend = u.onerror = resolve;
     window.speechSynthesis.speak(u);
   });
 }
 
-// Bacakan semua potongan berurutan
 async function speak(raw) {
   stopSpeech();
   const id = speechId;
   const segments = splitReply(raw);
-  const audios = segments.map((s) => fetchAudio(s.text)); // Diambil sekaligus
+  const audios = segments.map((s) => fetchAudio(s.text));
 
   for (let i = 0; i < segments.length; i++) {
     const blob = await audios[i];
@@ -407,7 +417,6 @@ async function speak(raw) {
   }
 
   setSpeaking(false);
-  // Klip ekspresi non-bicara ditunggu sampai tamat
   if (currentExpr !== 'talking' && !currentExpr?.endsWith('_talk') && currentExpr !== 'neutral') {
     await waitClip();
     if (id !== speechId) return;
@@ -415,91 +424,171 @@ async function speak(raw) {
   setAvatar('neutral');
 }
 
-/* =========================================================
-   7. KONEKSI AI
-   ========================================================= */
-let busy = false;
-const chatHistory = [];
+/* ==========================================================
+   8. CATATAN & RIWAYAT
+   ========================================================== */
+let notes = [];
+try { notes = JSON.parse(localStorage.getItem('hikari_notes')) || []; } catch {}
+let replyTo = '';
+const chatHistory = notes.slice(-CONFIG.RIWAYAT).flatMap(({ q, raw }) => [
+  { role: 'user', content: q },
+  { role: 'assistant', content: raw }
+]);
+const cleanTags = (raw) => raw.replace(new RegExp(TAG_PATTERN, 'gi'), '');
 
-// Daftar alat untuk model lokal
-const TOOLS = [{
-  type: 'function',
-  function: {
-    name: 'cek_jam',
-    description: 'Mengambil jam dan tanggal saat ini di HP pengguna',
-    parameters: { type: 'object', properties: {} }
-  }
-}];
+function storeNotes() {
+  notes = notes.slice(-CONFIG.MAKS_CATATAN);
+  try { localStorage.setItem('hikari_notes', JSON.stringify(notes)); } catch {}
+}
 
-// Fungsi yang benar-benar dijalankan aplikasi
-const TOOL_ACTIONS = {
-  cek_jam: () => new Date().toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' })
+function resetReply() {
+  replyTo = '';
+  userInput.placeholder = 'Tulis pesan...';
+}
+
+function noteButton(label, action) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.onclick = action;
+  return b;
+}
+
+function renderNotes() {
+  const list = $('notes-list');
+  list.textContent = notes.length ? '' : 'Belum ada catatan.';
+  notes.forEach(({ q, raw }) => {
+    const card = document.createElement('div');
+    card.className = 'note';
+    card.textContent = `Kamu: ${q}\nHikari: ${cleanTags(raw)}\n`;
+    card.append(
+      noteButton('🔁 Putar ulang', () => {
+        if (busy) return;
+        notesModal.classList.remove('active');
+        replyBox.textContent = cleanTags(raw);
+        speak(raw);
+      }),
+      noteButton('↩️ Balas', () => {
+        replyTo = cleanTags(raw).slice(0, 300);
+        userInput.placeholder = `Balas: ${replyTo.slice(0, 25)}...`;
+        notesModal.classList.remove('active');
+        userInput.focus();
+      })
+    );
+    list.append(card);
+  });
+}
+
+$('open-notes').onclick = () => { renderNotes(); notesModal.classList.add('active'); };
+$('close-notes').onclick = () => notesModal.classList.remove('active');
+$('clear-notes').onclick = () => {
+  if (!confirm('Hapus semua catatan?')) return;
+  notes = [];
+  storeNotes();
+  chatHistory.length = 0;
+  resetReply();
+  renderNotes();
 };
+
+/* ==========================================================
+   9. KONEKSI AI
+   ========================================================== */
+let busy = false;
 
 async function postJSON(url, headers, body, timeout) {
   const res = await fetch(url, {
     method: 'POST', headers, body: JSON.stringify(body),
     signal: AbortSignal.timeout(timeout)
   });
-  if (!res.ok) throw new Error(`Error API LLM (${res.status})`);
+  if (!res.ok) {
+    const err = new Error(`Error API LLM (${res.status})`);
+    err.status = res.status;
+    throw err;
+  }
   return res.json();
+}
+
+async function askOpenAI(apiUrl, apiKey, model, system, messages) {
+  const url = apiUrl.replace(/\/+$/, '').replace(/\/chat\/completions$/, '') + '/chat/completions';
+  const headers = { 'Content-Type': 'application/json' };
+  if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+  const body = { model, messages: [{ role: 'system', content: system }, ...messages] };
+  if (/127\.0\.0\.1|localhost/.test(apiUrl)) {
+    Object.assign(body, { max_tokens: CONFIG.MAKS_TOKEN_LOKAL, reasoning_effort: 'none' });
+  }
+  const kirim = async () => (await postJSON(url, headers, body, CONFIG.BATAS_LOKAL))?.choices?.[0]?.message;
+
+  const lastText = messages[messages.length - 1].content.split('\n').pop();
+  if (PEMICU_ALAT.test(lastText)) body.tools = TOOLS;
+
+  let msg;
+  try {
+    msg = await kirim();
+  } catch (err) {
+    if (err.status !== 400 || !body.tools) throw err;
+    delete body.tools; // model tidak mendukung alat
+    msg = await kirim();
+  }
+
+  if (!msg?.tool_calls?.length) return msg?.content;
+
+  body.messages.push(msg);
+  msg.tool_calls.forEach((call) => {
+    let result = 'Alat tidak ada';
+    try {
+      const action = TOOL_ACTIONS[call.function.name];
+      if (action) result = action(JSON.parse(call.function.arguments || '{}'));
+    } catch {
+      result = 'Gagal menjalankan alat';
+    }
+    if (CONFIG.DEBUG) alert(`Alat dipanggil: ${call.function.name}\n${result}`);
+    body.messages.push({ role: 'tool', tool_call_id: call.id, content: result });
+  });
+  delete body.tools;
+  return (await kirim())?.content;
+}
+
+async function askGemini(apiKey, model, system, messages) {
+  const data = await postJSON(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    {
+      systemInstruction: { parts: [{ text: system }] },
+      contents: messages.map((m) => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: m.content }]
+      }))
+    },
+    CONFIG.BATAS_GEMINI
+  );
+  return data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('');
 }
 
 async function askAI(messages) {
   const apiUrl = getSetting('api-url');
   const apiKey = getSetting('api-key');
   const model = getSetting('model-name');
-  const system = `${getSetting('system-prompt')}\n\nWAJIB beri tag emosi di awal balasan, dan tag baru setiap suasana berubah di tengah balasan. Tag: [NETRAL] informasi biasa, [SENANG] kabar gembira, [SEDIH] minta maaf atau berempati, [CEMBERUT] ngambek manja, [MENGGODA] bercanda jahil atau dipuji, [BERPIKIR] menimbang sesuatu. Maksimal 3 tag per balasan.`;
-  const headers = { 'Content-Type': 'application/json' };
-  let raw;
+  const now = new Date().toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' });
+  const system = `${getSetting('system-prompt')}\n\nWaktu di HP pengguna sekarang: ${now}.\n\n${ATURAN_TAG}`;
 
-  if (apiUrl) {
-    const url = apiUrl.replace(/\/+$/, '').replace(/\/chat\/completions$/, '') + '/chat/completions';
-    if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
-    const body = { model, max_tokens: 200, reasoning_effort: 'none', messages: [{ role: 'system', content: system }, ...messages] };
-
-    // Alat hanya ditawarkan kalau ditanya soal waktu
-    const last = messages[messages.length - 1].content;
-    if (/\b(jam|pukul|tanggal|hari apa)\b/i.test(last)) body.tools = TOOLS;
-
-    let msg = (await postJSON(url, headers, body, 180000))?.choices?.[0]?.message;
-
-    if (msg?.tool_calls?.length) {
-      body.messages.push(msg);
-      msg.tool_calls.forEach((call) => {
-        const action = TOOL_ACTIONS[call.function.name];
-        body.messages.push({ role: 'tool', tool_call_id: call.id, content: action ? action() : 'Alat tidak ada' });
-      });
-      delete body.tools; // Minta jawaban akhir
-      msg = (await postJSON(url, headers, body, 180000))?.choices?.[0]?.message;
-    }
-    raw = msg?.content;
-  } else {
-    headers['x-goog-api-key'] = apiKey;
-    const data = await postJSON(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      headers,
-      {
-        systemInstruction: { parts: [{ text: system }] },
-        contents: messages.map((m) => ({
-          role: m.role === 'assistant' ? 'model' : 'user',
-          parts: [{ text: m.content }]
-        }))
-      },
-      30000
-    );
-    raw = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('');
-  }
+  const raw = apiUrl
+    ? await askOpenAI(apiUrl, apiKey, model, system, messages)
+    : await askGemini(apiKey, model, system, messages);
 
   if (!raw?.trim()) throw new Error('Balasan AI kosong');
-  return raw.trim();
+  // Rapikan tag yang lupa kurung siku
+  return raw.trim().replace(new RegExp(`^(${NAMA_TAG})\\b:?\\s*`), '[$1] ');
+}
+
+function pesanError(err) {
+  if (err.name === 'TimeoutError') return 'Server terlalu lama menjawab';
+  if (err.message === 'Failed to fetch') return 'Tidak bisa menghubungi server AI';
+  return err.message;
 }
 
 async function sendMessage() {
   const text = userInput.value.trim();
   if (!text || busy) return;
 
-  // API key hanya wajib untuk Gemini
   if (!getSetting('api-url') && !getSetting('api-key')) {
     replyBox.textContent = '⚠️ Masukkan API Key dulu di ⚙️ Pengaturan.';
     modal.classList.add('active');
@@ -509,33 +598,29 @@ async function sendMessage() {
   busy = true;
   btnSend.disabled = true;
   userInput.value = '';
-  userInput.blur(); // Sembunyikan keyboard
+  userInput.blur();
   stopSpeech();
   setAvatar('neutral');
   replyBox.textContent = 'Hikari sedang berpikir...';
-  const timer = setTimeout(() => setAvatar('thinking'), 2000); // UBAH: jeda berpikir
+  const timer = setTimeout(() => setAvatar('thinking'), CONFIG.JEDA_BERPIKIR);
 
   try {
-    const content = replyTo ? `(Membalas jawabanmu: "${replyTo}")\n${text}` : text;
+    const content = replyTo ? `(Membalas jawabanmu: "${replyTo.replace(/\n/g, ' ')}")\n${text}` : text;
     const raw = await askAI([...chatHistory, { role: 'user', content }]);
-        chatHistory.push({ role: 'user', content }, { role: 'assistant', content: raw });
-    chatHistory.splice(0, Math.max(0, chatHistory.length - 6)); // Ingat 3 tanya jawab // UBAH: jumlah diingat (genap)
+    chatHistory.push({ role: 'user', content }, { role: 'assistant', content: raw });
+    chatHistory.splice(0, Math.max(0, chatHistory.length - CONFIG.RIWAYAT * 2));
     notes.push({ q: text, raw });
     storeNotes();
-    replyTo = '';
-    userInput.placeholder = 'Tulis pesan...';
-
-    clearTimeout(timer);
+    resetReply();
     replyBox.textContent = cleanTags(raw);
     speak(raw);
   } catch (err) {
-    clearTimeout(timer);
     setAvatar('sad');
-    replyBox.textContent = `⚠️ ${err.message}`;
+    replyBox.textContent = `⚠️ ${pesanError(err)}`;
     userInput.value = text;
-    // Kembali netral setelah error
     setTimeout(() => { if (currentExpr === 'sad' && !busy) setAvatar('neutral'); }, 4000);
   } finally {
+    clearTimeout(timer);
     busy = false;
     btnSend.disabled = false;
   }
@@ -544,9 +629,9 @@ async function sendMessage() {
 btnSend.addEventListener('click', sendMessage);
 userInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendMessage(); });
 
-/* =========================================================
-   8. MIKROFON
-   ========================================================= */
+/* ==========================================================
+   10. MIKROFON
+   ========================================================== */
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (Recognition) {
   const recognition = new Recognition();
@@ -565,7 +650,6 @@ if (Recognition) {
     userInput.value = e.results[0][0].transcript;
     sendMessage();
   };
-  // Tampilkan pesan jika mikrofon gagal
   recognition.onerror = (e) => {
     btnMic.classList.remove('listening');
     if (e.error !== 'aborted') replyBox.textContent = `⚠️ Mikrofon: ${e.error}`;
@@ -575,9 +659,9 @@ if (Recognition) {
   btnMic.style.display = 'none';
 }
 
-/* =========================================================
-   9. MENU PENGATURAN
-   ========================================================= */
+/* ==========================================================
+   11. MENU PENGATURAN
+   ========================================================== */
 EXPRESSIONS.forEach((expr) => {
   $(expr.includes('talk') ? 'upload-talk' : 'upload-list').insertAdjacentHTML('beforeend', `
     <div class="field" style="margin-bottom:8px">
@@ -601,15 +685,14 @@ EXPRESSIONS.forEach((expr) => {
 $('reset-avatar').addEventListener('click', async () => {
   if (!confirm('Hapus semua avatar?')) return;
   await dbRun('readwrite', (s) => s.clear());
-  await preloadMedia();
+  for (const expr of EXPRESSIONS) await loadMedia(expr);
   setAvatar('neutral');
 });
 
-function fillSettings() {
-  Object.keys(SETTINGS).forEach((id) => { $(id).value = getSetting(id); });
-}
+const fillSettings = () => Object.keys(SETTINGS).forEach((id) => { $(id).value = getSetting(id); });
 function closeSettings() {
   modal.classList.remove('active');
+  stopSpeech();
   setAvatar('neutral');
 }
 $('open-settings').addEventListener('click', () => {
@@ -623,67 +706,9 @@ $('save-settings').addEventListener('click', () => {
   closeSettings();
 });
 
-/* =========================================================
-   CATATAN SESI & BALAS
-   ========================================================= */
-const notes = JSON.parse(localStorage.getItem('hikari_notes') || '[]');
-let replyTo = '';
-const cleanTags = (raw) => raw.replace(new RegExp(TAG_PATTERN, 'gi'), '');
-const storeNotes = () => localStorage.setItem('hikari_notes', JSON.stringify(notes));
-const closeNotes = () => $('notes-modal').classList.remove('active');
-// Pulihkan 5 tanya jawab terakhir agar AI tetap ingat
-chatHistory.push(...notes.slice(-5).flatMap(({ q, raw }) => [
-  { role: 'user', content: q },
-  { role: 'assistant', content: raw }
-]));
-  
-function noteButton(label, action) {
-  const b = document.createElement('button');
-  b.textContent = label;
-  b.onclick = action;
-  return b;
-}
-
-function renderNotes() {
-  const list = $('notes-list');
-  list.textContent = notes.length ? '' : 'Belum ada catatan.';
-  notes.forEach(({ q, raw }) => {
-    const card = document.createElement('div');
-    card.className = 'note';
-    card.textContent = `Kamu: ${q}\nHikari: ${cleanTags(raw)}\n`;
-    card.append(
-      noteButton('🔁 Putar ulang', () => {
-        if (busy) return;
-        closeNotes();
-        replyBox.textContent = cleanTags(raw);
-        speak(raw);
-      }),
-      noteButton('↩️ Balas', () => {
-        replyTo = cleanTags(raw).slice(0, 300);
-        userInput.placeholder = `Balas: ${replyTo.slice(0, 25)}...`;
-        closeNotes();
-        userInput.focus();
-      })
-    );
-    list.append(card);
-  });
-}
-
-$('open-notes').onclick = () => { renderNotes(); $('notes-modal').classList.add('active'); };
-$('close-notes').onclick = closeNotes;
-$('clear-notes').onclick = () => {
-  if (!confirm('Hapus semua catatan?')) return;
-  notes.length = 0;
-  storeNotes();
-  chatHistory.length = 0; // AI ikut melupakan obrolan
-  replyTo = '';
-  userInput.placeholder = 'Tulis pesan...';
-  renderNotes();
-};
-
-/* =========================================================
-   10. UKURAN AVATAR & KEYBOARD
-   ========================================================= */
+/* ==========================================================
+   12. UKURAN LAYAR & IDLE
+   ========================================================== */
 function lockAvatar() {
   const top = document.querySelector('.header').offsetHeight;
   const height = document.querySelector('.main-stage').clientHeight;
@@ -695,19 +720,15 @@ window.visualViewport?.addEventListener('resize', () => {
   document.body.style.height = `${window.visualViewport.height}px`;
   window.scrollTo(0, 0);
 });
-
 screen.orientation?.addEventListener('change', () => {
   userInput.blur();
   document.body.style.height = '';
   setTimeout(lockAvatar, 500);
 });
 
-/* ===== DIAM LAMA: TAMPILKAN EKSPRESI BERPIKIR ===== */
-const IDLE_LIMIT = 30000; // UBAH: 60000 = 1 menit
 let lastActivity = Date.now();
 let idleThinking = false;
 
-// Sentuhan atau ketikan membangunkan avatar
 function wake() {
   lastActivity = Date.now();
   if (idleThinking) {
@@ -717,42 +738,39 @@ function wake() {
 }
 ['pointerdown', 'keydown', 'input'].forEach((e) => document.addEventListener(e, wake));
 
-// Putar klip berpikir sekali, lalu kembali idle
 async function playIdleThinking() {
   idleThinking = true;
   setAvatar('thinking');
-  await new Promise((r) => setTimeout(r, 500)); // Tunggu video tampil
+  await tunggu(500);
   await waitClip();
-  // Gambar diam ditahan 3 detik agar tidak sekadar berkedip
-  if (!mediaCache.thinking?.isVideo) await new Promise((r) => setTimeout(r, 3000));
+  if (!mediaCache.thinking?.isVideo) await tunggu(3000);
   if (idleThinking && currentExpr === 'thinking') {
     setAvatar('neutral');
     idleThinking = false;
-    lastActivity = Date.now(); // Hitung mundur lagi
+    lastActivity = Date.now();
   }
 }
 
-// Periksa tiap detik
 setInterval(() => {
   if (idleThinking) return;
   const resting = currentExpr === 'neutral' && !busy && !document.hidden
     && !document.querySelector('.modal-overlay.active')
     && !avatarBox.classList.contains('speaking')
     && !btnMic.classList.contains('listening');
-
   if (!resting) { lastActivity = Date.now(); return; }
-  if (mediaCache.thinking && Date.now() - lastActivity >= IDLE_LIMIT) playIdleThinking();
+  if (mediaCache.thinking && Date.now() - lastActivity >= CONFIG.DIAM_LAMA) playIdleThinking();
 }, 1000);
 
-  /* =========================================================
-   11. SAAT APLIKASI DIBUKA
-   ========================================================= */
+/* ==========================================================
+   13. SAAT APLIKASI DIBUKA
+   ========================================================== */
+replyBox.textContent = CONFIG.SAPAAN;
 lockAvatar();
 fillSettings();
 (async () => {
   try {
     await loadMedia('neutral');
-    await setAvatar('neutral'); // Tampilkan idle secepatnya
+    await setAvatar('neutral');
     for (const expr of EXPRESSIONS) {
       if (expr !== 'neutral') await loadMedia(expr);
     }
@@ -761,6 +779,6 @@ fillSettings();
   }
   setAvatar('neutral');
 })();
-  </script>
+</script>
 </body>
 </html>
