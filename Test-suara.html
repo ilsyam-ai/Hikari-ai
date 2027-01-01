@@ -2,24 +2,34 @@
 <html lang="id">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tes Suara MMS</title>
-<textarea id="teks" rows="4" style="width:100%">Halo, aku Hikari. Senang bisa ngobrol sama kamu.</textarea>
+<title>Tes Suara Supertonic</title>
+<textarea id="teks" rows="4" style="width:100%">Wah, serius? Aku senang banget dengarnya! Terus, gimana ceritanya?</textarea>
+<p>Suara:
+<select id="suara">
+  <option>F1</option><option>F2</option><option>F3</option><option>F4</option><option selected>F5</option>
+  <option>M1</option><option>M2</option><option>M3</option><option>M4</option><option>M5</option>
+</select>
+Kecepatan: <input id="laju" type="number" value="1" min="0.8" max="1.3" step="0.05" style="width:70px"></p>
 <button id="putar" style="padding:12px 20px">▶️ Putar</button>
 <p id="status"></p>
 <audio id="audio" controls style="width:100%"></audio>
 <script type="module">
 import { pipeline } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4/+esm';
 const $ = (id) => document.getElementById(id);
+const repo = 'open-world-group/Supertonic-3-ONNX';
 let tts;
 $('putar').onclick = async () => {
   $('putar').disabled = true;
   try {
-    $('status').textContent = tts ? 'Membuat suara...' : 'Mengunduh model (±114 MB)...';
-    tts ||= await pipeline('text-to-speech', 'souba67/mms-tts-ind-ONNX', { dtype: 'fp32', device: 'wasm' });
-    const mulai = performance.now();
-    const hasil = await tts($('teks').value);
+    $('status').textContent = tts ? 'Membuat suara...' : 'Memuat model...';
+    tts ||= await pipeline('text-to-speech', repo, { dtype: 'fp32', device: 'wasm' });
+    const hasil = await tts(`<id>${$('teks').value}</id>`, {
+      speaker_embeddings: `https://huggingface.co/${repo}/resolve/main/voices/${$('suara').value}.bin`,
+      num_inference_steps: 10,
+      speed: Number($('laju').value)
+    });
     $('audio').src = URL.createObjectURL(hasil.toBlob());
-    $('status').textContent = `Selesai dalam ${((performance.now() - mulai) / 1000).toFixed(1)} detik`;
+    $('status').textContent = 'Selesai';
     await $('audio').play();
   } catch (e) {
     $('status').textContent = 'Gagal: ' + e.message;
