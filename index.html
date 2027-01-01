@@ -447,9 +447,9 @@ async function askAI(messages) {
         }))
       };
 
-  const res = await fetch(url, {
+    const res = await fetch(url, {
     method: 'POST', headers, body: JSON.stringify(body),
-    signal: AbortSignal.timeout(30000)
+    signal: AbortSignal.timeout(apiUrl ? 180000 : 30000)
   });
   if (!res.ok) throw new Error(`Error API LLM (${res.status})`);
   const data = await res.json();
@@ -483,8 +483,8 @@ async function sendMessage() {
   try {
     const content = replyTo ? `(Membalas jawabanmu: "${replyTo}")\n${text}` : text;
     const raw = await askAI([...chatHistory, { role: 'user', content }]);
-    chatHistory.push({ role: 'user', content }, { role: 'assistant', content: raw });
-    chatHistory.splice(0, Math.max(0, chatHistory.length - 10)); // UBAH: jumlah diingat (genap)
+        chatHistory.push({ role: 'user', content }, { role: 'assistant', content: raw });
+    chatHistory.splice(0, Math.max(0, chatHistory.length - 6)); // Ingat 3 tanya jawab // UBAH: jumlah diingat (genap)
     notes.push({ q: text, raw });
     storeNotes();
     replyTo = '';
