@@ -390,16 +390,33 @@ function showTalking(expr) {
 let emilySiap;
 let antreanEmily = Promise.resolve();
 
+async function siapkanEmily(repo) {
+  const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4/+esm');
+
+  // Coba WebGPU dulu jika adapter GPU benar-benar tersedia
+  if (navigator.gpu) {
+    try {
+      const adapter = await navigator.gpu.requestAdapter();
+      if (adapter) {
+        return await pipeline('text-to-speech', repo, { dtype: 'fp32', device: 'webgpu' });
+      }
+    } catch (e) {
+      console.warn('WebGPU gagal, beralih ke CPU (wasm):', e);
+    }
+  }
+
+  // Fallback otomatis ke CPU (wasm) supaya tidak muncul error di Chrome maupun APK
+  return await pipeline('text-to-speech', repo, { dtype: 'fp32', device: 'wasm' });
+}
+
 function suaraEmily(text) {
   const hasil = antreanEmily.then(async () => {
-    if (!navigator.gpu) throw new Error('Browser ini tidak mendukung WebGPU');
     const repo = 'open-world-group/Supertonic-3-ONNX';
-            emilySiap ||= import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4/+esm')
-      .then(({ pipeline }) => pipeline('text-to-speech', repo, { dtype: 'fp32', device: 'webgpu' }));
+    emilySiap ||= siapkanEmily(repo);
     const tts = await emilySiap;
     const audio = await tts(`<id>${text}</id>`, {
       speaker_embeddings: `https://huggingface.co/${repo}/resolve/main/voices/F5.bin`,
-      num_inference_steps: 8,
+      num_inference_steps: 6,
       speed: 1.0
     });
     return audio.toBlob();
@@ -648,7 +665,7 @@ async function askAI(messages) {
     ? await askOpenAI(apiUrl, apiKey, model, system, messages)
     : await askGemini(apiKey, model, system, messages);
 
-    if (!raw?.trim()) throw new Error('Balasan AI kosong');
+  if (!raw?.trim()) throw new Error('Balasan AI kosong');
   // Samakan (SENANG), **SENANG**, atau SENANG menjadi [SENANG]
   return raw.trim()
     .replace(new RegExp(`[\\[(*]+\\s*(${NAMA_TAG})\\s*[\\])*]+:?`, 'gi'), (_, tag) => `[${tag.toUpperCase()}]`)
